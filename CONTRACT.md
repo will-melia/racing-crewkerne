@@ -47,3 +47,8 @@ Look at 3 to 5 sheets in total, not more: plan first, write the file, check, fix
 ## Rules
 Edit only the files you own. Nobody else's bugs: report them. No git commands. Compact, readable code; comments only for what isn't obvious. Real names of places, shops and pubs in plain lettering are fine; no copied logos, and no Google imagery in the game (look, then build your own).
 Final reply: under 150 words: what works, exports, known gaps.
+
+## Damage and loose things (main.js already wires these up)
+- `vehicle.onDamage(x, y, z, nx, nz, hit, kind)`: physics calls it for every knock with hit > .08 (world point, normal pointing into the car). `src/car/damage.js` turns it into `model.dent(lx, ly, lz, lnx, lnz, hit)`; `model.repair()` undoes all.
+- `src/car/dents.js`: `dentGeometry(geometry, x, y, z, nx, nz, hit)` pushes vertices in (works for player, rivals and parked cars).
+- `props.loose`: parked cars that have been knocked. `Debris.main.add(...)`: flying bits. `src/world/bowdens.js`: everything at the riding school; its `SKIP` set lists building ids that buildings.js must not draw.

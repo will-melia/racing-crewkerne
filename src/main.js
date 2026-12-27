@@ -7,6 +7,9 @@ import { Roads } from './world/roads.js';
 import { Buildings } from './world/buildings.js';
 import { Nature } from './world/nature.js';
 import { Props } from './world/props.js';
+import { Bowdens } from './world/bowdens.js';
+import { Debris } from './world/breakables.js';
+import { wireDamage } from './car/damage.js';
 import { texturesReady } from './world/materials.js';
 import { Gfx } from './gfx.js';
 import { Vehicle } from './car/physics.js';
@@ -29,6 +32,7 @@ const HOME = { x: -318, z: 372, yaw: Math.PI + .28 };              // Barn Close
 const VIEW = { low: { near: 130, far: 520 }, medium: { near: 180, far: 640 }, high: { near: 330, far: 900 } };
 
 let world, gfx, chunks, terrain, providers, finder, every, maps, cam, hud, menu, fx, model, car, race = null;
+let props, debris;
 let paused = false, screen = '', t = 0, busy = true, orbit = 0, shown = {}, cut = null, ending = 0;
 const audio = new Audio(), input = new Input(window);
 
@@ -54,7 +58,7 @@ async function boot() {
   terrain = new Terrain(gfx.scene, world); providers = [terrain, new Roads(world)];
   await step(.45, 'Building Crewkerne in hamstone'); providers.push(new Buildings(gfx.scene, world, gfx));
   await step(.52, 'Planting the hedgerows'); providers.push(new Nature(gfx.scene, world, gfx));
-  await step(.6, 'Putting up the signposts'); providers.push(new Props(gfx.scene, world, gfx));
+  await step(.6, 'Putting up the signposts'); providers.push(new Bowdens(gfx.scene, world, gfx), props = new Props(gfx.scene, world, gfx)); debris = new Debris(gfx.scene, world);
   chunks = new Chunks(gfx.scene, world, providers, VIEW[S.quality]);
   finder = new RouteFinder(world); every = new EveryStreet(world, finder, save.d.every); maps = new MapPainter(world);
   cam = new ChaseCam(gfx.camera, world, chunks); fx = new Effects(gfx.scene, world, gfx);
@@ -69,7 +73,7 @@ async function boot() {
 function setCar(c) {
   const id = CARS.some(q => q.id === c?.id) ? c.id : CARS[0].id, livery = c?.livery ?? 0, up = c?.up || {}, k = JSON.stringify([id, livery, up]); if (shown.k === k) return;
   if (shown.id !== id || shown.livery !== livery) { if (model) { gfx.scene.remove(model.group); model.dispose(); } model = buildCar(id, { livery, number: 7, quality: S.quality === 'low' ? 'low' : 'high' }); gfx.scene.add(model.group); if (S.quality !== 'high') model.group.traverse(o => { if (o.castShadow && o.material.customProgramCacheKey?.() === 'car-uber') o.castShadow = false; }); }
-  const old = car?.pos.clone(), yaw = car?.yaw; car = new Vehicle(world, chunks, { ...save.spec(CARS.find(q => q.id === id), up), dims: model.dims }); if (old) place(old.x, old.z, yaw); shown = { k, id, livery };
+  const old = car?.pos.clone(), yaw = car?.yaw; car = new Vehicle(world, chunks, { ...save.spec(CARS.find(q => q.id === id), up), dims: model.dims }); wireDamage(car, () => model); if (old) place(old.x, old.z, yaw); shown = { k, id, livery };
 }
 function place(x, z, yaw) { car.reset(x, z, yaw); car.update(1 / 60, HOLD); car.apply(model); }
 
@@ -82,7 +86,7 @@ const weather = async name => { const w = S.weather === 'auto' ? name || 'sunny'
 
 async function go(make, text) { // shared by races and roaming: tear down, build, stream the scenery in, then hand over the controls
   if (busy) return; busy = true; ending = 0; audio.pause(true); hud.show(false); race?.dispose(); race = null; world.closed = null; fx.clear(); await step(0, text);
-  try { await make(); providers.at(-1).refreshCars(chunks); await chunks.warm(car.pos.x, car.pos.z, p => menu.loading(.1 + p * .85, text)); await texturesReady(); car.apply(model); cam.snap(car); terrain.setCut(0, 0, 0); cut = null; gfx.renderer.compile(gfx.scene, gfx.camera); }
+  try { await make(); debris.clear(); model.repair?.(); props.refreshCars(chunks); await chunks.warm(car.pos.x, car.pos.z, p => menu.loading(.1 + p * .85, text)); await texturesReady(); car.apply(model); cam.snap(car); terrain.setCut(0, 0, 0); cut = null; gfx.renderer.compile(gfx.scene, gfx.camera); }
   finally { busy = false; }
   menu.hide(); hud.show(true); input.setEnabled(true); input.clear(); paused = false; audio.pause(false); last = performance.now();
 }
@@ -118,7 +122,7 @@ function resolution(ms) { // hold the frame rate by easing the render resolution
   if (scale !== s0) { gfx.setScale(scale); avg = 17; }
 }
 function simulate(dt, inp) {
-  car.update(dt, race.hold || ending ? HOLD : inp); race.update(dt, { t, camera: gfx.camera }); car.apply(model); input.feel(car);
+  car.update(dt, race.hold || ending ? HOLD : inp); for (const l of props.loose || []) if (Math.abs(l.s.x - car.pos.x) + Math.abs(l.s.z - car.pos.z) < 14) car.collideWith(l); debris.update(dt); race.update(dt, { t, camera: gfx.camera }); car.apply(model); input.feel(car);
   model.setLights({ brake: car.brake > .1, reverse: car.gear < 0, head: gfx.weather !== 'sunny' }); dirty = Math.min(1, Math.max(0, dirty + (/dirt|soil|gravel/.test(car.surf) ? .012 : -.0012) * dt * Math.min(1, Math.abs(car.speed) / 15))); if (Math.abs(dirty - dirtShown) > .02) model.setDirt(dirtShown = dirty);
   for (const r of race.rivals) if (Math.hypot(r.pos.x - car.pos.x, r.pos.z - car.pos.z) < 90) fx.emitFor(r, .6, dt);
 }
