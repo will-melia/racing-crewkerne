@@ -13,6 +13,7 @@ If it feels slow, choose Settings > Quality > Low. The game also lowers its rend
 ## Where the world comes from
 - Roads, names, hedges, land use: OpenStreetMap (ODbL). Checked against Ordnance Survey: every Crewkerne street name in OS OpenMap Local is in the game.
 - Building outlines, woods, water: OS OpenMap Local (Open Government Licence), plus OpenStreetMap.
+- Building shapes and heights, trees and hedges in town: Environment Agency LiDAR (Open Government Licence), through `tools/lidar_buildings.py` and `tools/lidar_nature.py`. Shop names and places: OpenStreetMap, checked by eye.
 - Hills: AWS/Mapzen terrain tiles. Materials and skies: Poly Haven (CC0).
 - Colours and materials per street (`public/data/style.json`): notes made by looking at Google Street View. No Google imagery or map data is included.
 
@@ -20,4 +21,4 @@ If it feels slow, choose Settings > Quality > Low. The game also lowers its rend
 `src/world` terrain, roads, buildings, nature, props, streaming · `src/car` models, physics, camera, effects, sound · `src/race` routes, rules, rivals · `src/ui` HUD and menus · `src/main.js` ties it together. `CONTRACT.md` describes the interfaces.
 
 `tools/build_map.py RAW_DIR public/data` rebuilds the world (raw inputs are listed at its top; `tools/overpass/*.q` and `tools/fetch_elevation.py` fetch two of them).
-Checks: `node tools/test_physics.mjs`, `node tools/test_routes.mjs`, and with the dev server running `node tools/audit_roads.mjs` (nothing solid in the road), `node tools/keys.mjs out.jpg` (real key presses).
+Checks: `node tools/test_physics.mjs`, `node tools/test_routes.mjs`, and with the dev server running `node tools/audit_roads.mjs` (nothing solid in the road), `node tools/test_steer.mjs` (drives every route on arrow keys alone), `node tools/keys.mjs out.jpg` (real key presses), `node tools/gpu.mjs --at x,z,yaw` (graphics time per frame).

@@ -440,7 +440,7 @@ chis = sorted({e['n'] for e in edges if e['n'] and np.hypot(e['p'][:, 0] - 2853,
 print('Chiselborough streets', chis)
 json.dump(dict(chiselborough=chis, origin=[E0, N0], half=HALF, grid=GRID, n=NG, chunk=256, hbase=-50, hscale=.02, streets=streets, places=places,
                parish=dm(list(parish.simplify(5).exterior.coords)),
-               credit='Map data © OpenStreetMap contributors (ODbL). Contains OS data © Crown copyright and database right 2026. Elevation: Mapzen/AWS Terrain Tiles. Materials: Poly Haven (CC0).'),
+               credit='Map data © OpenStreetMap contributors (ODbL). Contains OS data © Crown copyright and database right 2026. Building and tree heights: Environment Agency LiDAR, © Environment Agency copyright and/or database right, Open Government Licence v3.0. Elevation: Mapzen/AWS Terrain Tiles. Materials: Poly Haven (CC0).'),
           open(f'{OUT}/meta.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 for f in sorted(os.listdir(OUT)):
     print('  ', f, round(os.path.getsize(f'{OUT}/{f}') / 1e6, 2), 'MB')
