@@ -5,8 +5,8 @@ import { CHUNK, key } from './world.js';
 class Chunk {
   constructor(cx, cz, lod) { Object.assign(this, { cx, cz, lod, x0: cx * CHUNK, z0: cz * CHUNK, x1: (cx + 1) * CHUNK, z1: (cz + 1) * CHUNK, size: CHUNK, key: key(cx, cz) }); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.cells = new Map(); }
   _put(o, x0, z0, x1, z1) { for (let j = Math.floor(z0 / 16); j <= Math.floor(z1 / 16); j++) for (let i = Math.floor(x0 / 16); i <= Math.floor(x1 / 16); i++) { const k = i * 4096 + j; (this.cells.get(k) || this.cells.set(k, []).get(k)).push(o); } }
-  /** Solid line (wall of a house, hedge...). kind: 'wall' | 'hedge' | 'prop'. top = world y of its top edge. */
-  addSegment(ax, az, bx, bz, kind = 'wall', top = 1e9) { if (this.lod || (this.who === 'buildings' && this._inRoad(ax, az, bx, bz))) return; this._put({ t: 0, who: this.who, ax, az, bx, bz, kind, top }, Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2); }
+  /** Solid line (wall of a house, hedge...). kind: 'wall' | 'hedge' | 'fence' (smashes, see breakables.js) | 'car' (knocked loose). top = world y of its top edge. ref: {hit(vx,vz)} */
+  addSegment(ax, az, bx, bz, kind = 'wall', top = 1e9, ref = null) { if (this.lod || (this.who === 'buildings' && this._inRoad(ax, az, bx, bz))) return; this._put({ t: 0, who: this.who, ax, az, bx, bz, kind, top, ref, dead: false }, Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2); }
   /** Archways: a road that runs through a building stays drivable. */
   _inRoad(ax, az, bx, bz) { for (const t of [.1, .3, .5, .7, .9]) for (const r of this.world.roadsNear(ax + (bx - ax) * t, az + (bz - az) * t)) if (r.d < r.e.hw - .4) return true; return false; }
   /** Solid post (tree trunk, lamp...). ref: {hit(vx,vz)} is called once when a 'prop' is knocked over. */
