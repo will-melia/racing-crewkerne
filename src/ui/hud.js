@@ -1,0 +1,93 @@
+// The heads-up display. DOM for text, two canvases (mini-map, rev counter).
+//   const hud = new Hud(document.body, { world, maps, units: 'mph', on: { pause(), camera(), reset() } });   maps = new MapPainter(world) (optional)
+//   hud.show(true|false)
+//   hud.update(dt, { car: vehicle, race: Race|Roam|null })      once per frame
+//   hud.event(type, data)                                         pass every Race/Roam event straight through
+//   hud.toast(text, kind = ''|'good'|'bad'|'gold', secs)  ·  hud.setUnits('mph'|'kmh')  ·  hud.opts.notes / hud.opts.sign (booleans)
+import './style.css';
+import { MapPainter } from './map.js';
+
+export const fmt = (t, d = 1) => { if (!Number.isFinite(t) || t <= 0) return '-:--' + (d ? '.' + '-'.repeat(d) : ''); const p = 10 ** d, v = Math.floor(t * p + 1e-6) / p, m = Math.floor(v / 60); return `${m}:${(v - m * 60).toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
+export const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+export const el = (tag, cls = '', html = '', attrs = {}) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const num = n => Math.round(n).toLocaleString('en-GB'), TAU = Math.PI * 2, FONT = '"Avenir Next Condensed","DIN Condensed","Roboto Condensed","Bahnschrift SemiCondensed","sans-serif-condensed","Arial Narrow",sans-serif';
+const I = { pause: '<svg viewBox="0 0 24 24"><path d="M5.5 4h4.6v16H5.5zM13.9 4h4.6v16h-4.6z"/></svg>', cam: '<svg viewBox="0 0 24 24"><path d="M2.5 6.5h12v11h-12zM16 10.2l5.5-3.7v11L16 13.8z"/></svg>', reset: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.7 10.2l2.7-.8A5.2 5.2 0 1 0 8 8.3L10.6 11H3V3.4l3 3A8 8 0 0 1 12 4z"/></svg>', watch: '<svg viewBox="0 0 24 24"><path d="M9.5 1h5v2h-1.4v1.6a8.7 8.7 0 1 1-2.2 0V3H9.5zM12 7a6.3 6.3 0 1 0 0 12.6A6.3 6.3 0 0 0 12 7zm1 2v4.6h-2V9zM19 4.2l1.8 1.8-1.5 1.5-1.8-1.8z"/></svg>', arrow: '<svg viewBox="0 0 24 24"><path d="M12 1.5 21 13h-5.4v9.5H8.4V13H3z"/></svg>' };
+
+/** Pace-note arrow: a road that bends as hard as the corner does. */
+export function noteIcon(n) {
+  if (n.kind === 'crest') return '<svg viewBox="0 0 64 64"><path class="r" d="M4 50C18 50 22 24 32 24s14 26 28 26"/><path class="h" d="M32 6l8 10h-5v0h-6v0h-5z"/></svg>'; if (n.kind === 'bridge') return '<svg viewBox="0 0 64 64"><path class="r" d="M4 28h56"/><path class="t" d="M10 46V32M54 46V32M14 46c2-12 34-12 36 0"/></svg>';
+  if (n.kind === 'surface') return `<svg viewBox="0 0 64 64"><path class="r${n.surf === 'asphalt' || n.surf === 'paving' ? '' : ' d'}" d="M32 58V10"/><path class="t" d="M8 34h10M46 34h10"/></svg>`;
+  const a = (n.kind === 'hairpin' ? 172 : n.kind === 'square' ? 90 : Math.min(150, Math.max(22, [0, 118, 98, 78, 58, 42, 28][n.grade]))) * Math.PI / 180, R = n.kind === 'square' ? 5 : n.kind === 'hairpin' ? 10 : 15 + n.grade * 1.4, y0 = 58, y1 = n.kind === 'hairpin' ? 24 : 40, x0 = 32 - (n.kind === 'hairpin' ? 10 : a > 1.2 ? 9 : 5), x = x0 + R * (1 - Math.cos(a)), y = y1 - R * Math.sin(a), L = n.kind === 'hairpin' ? 14 : 15, tx = Math.sin(a), ty = -Math.cos(a), ex = x + tx * L, ey = y + ty * L;
+  return `<svg viewBox="0 0 64 64"${n.dir === 'left' ? ' style="transform:scaleX(-1)"' : ''}><path class="r" d="M${x0} ${y0}V${y1}A${R} ${R} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}"/><path class="h" d="M${(ex + tx * 11).toFixed(1)} ${(ey + ty * 11).toFixed(1)}L${(ex - ty * 10).toFixed(1)} ${(ey + tx * 10).toFixed(1)}L${(ex + ty * 10).toFixed(1)} ${(ey - tx * 10).toFixed(1)}z"/></svg>`;
+}
+
+export class Hud {
+  constructor(root, { world, maps = new MapPainter(world), units = 'mph', on = {} }) {
+    Object.assign(this, { world, maps, units, on, opts: { notes: true, sign: true }, t: 0, _txt: new Map(), zoom: 1, place: '', _sg: 0, _mm: 0, needle: 0 }); const h = this.root = el('div', 'hud'); h.hidden = true;
+    h.innerHTML = `<canvas class="mini"></canvas><div class="bar"><button class="hb" data-a="pause" aria-label="Pause">${I.pause}</button>
+      <div class="blk laps"><b class="lbl1">BEST LAP</b><i class="best"></i><b class="lbl2">LAST LAP</b><i class="last"></i></div>
+      <div class="blk clock"><span class="w">${I.watch}</span><i class="time"></i><b class="lapl">LAP</b><i class="lap"></i><b class="dl">DRIFT REMAIN</b><i class="rem"></i></div>
+      <div class="blk score"><i class="dr"></i><b>DRIFT</b><i class="tt"></i><b>TIME</b></div><button class="hb" data-a="camera" aria-label="Change camera">${I.cam}</button><button class="hb rs" data-a="reset" aria-label="Back to the road">${I.reset}</button></div>
+      <svg class="n2o" viewBox="0 0 60 130"><defs><clipPath id="n2oc"><path d="M23 24h14v9c10 4 16 12 16 23v58c0 8-5 12-12 12H19c-7 0-12-4-12-12V56c0-11 6-19 16-23z"/></clipPath><linearGradient id="n2og" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0f6fc4"/><stop offset=".3" stop-color="#6fd0ff"/><stop offset=".55" stop-color="#2aa5f0"/><stop offset="1" stop-color="#0a4f96"/></linearGradient></defs>
+        <g clip-path="url(#n2oc)"><rect width="60" height="130" fill="#0a1d38"/><rect class="fill" x="0" y="24" width="60" height="104" fill="url(#n2og)"/><rect x="7" y="66" width="46" height="30" fill="#f4f8fb"/></g><path d="M23 24h14v9c10 4 16 12 16 23v58c0 8-5 12-12 12H19c-7 0-12-4-12-12V56c0-11 6-19 16-23z" fill="none" stroke="#d9ecfb" stroke-width="3"/><path d="M25 13h10v11H25zM19 6h22v7H19zM41 8h9v4h-9z" fill="#c7d3dd"/><text x="30" y="88" text-anchor="middle">N<tspan dy="4" font-size="12">2</tspan><tspan dy="-4">O</tspan></text></svg>
+      <canvas class="rev"></canvas><div class="place"><i class="p"></i><b class="of"></b><span class="gap"></span></div><div class="every"><span class="ea">${I.arrow}</span><div><i class="en"></i><b class="ed"></b></div><div class="ec"><i class="ecn"></i><b class="ecl"></b><u><s></s></u></div></div>
+      <div class="note"><span class="ni"></span><div><b class="nt"></b><span class="nd"></span><u><s></s></u></div><span class="nn"></span></div><div class="pop"><i class="pv"></i><b class="pm"></b></div><div class="msg"></div><div class="big"></div><div class="wrong"><b>WRONG WAY</b></div><div class="sign"><b></b><span></span></div>`;
+    root.append(h); const q = this.$ = {}; for (const c of ['mini', 'rev', 'best', 'last', 'time', 'lap', 'lapl', 'dl', 'rem', 'dr', 'tt', 'lbl1', 'lbl2', 'laps', 'fill', 'n2o', 'place', 'p', 'of', 'gap', 'every', 'ea', 'en', 'ed', 'ecn', 'ecl', 'note', 'ni', 'nt', 'nd', 'nn', 'pop', 'pv', 'pm', 'msg', 'big', 'wrong', 'sign']) q[c] = h.querySelector('.' + c); q.bar = h.querySelector('.note s'); q.ebar = h.querySelector('.every s');
+    h.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { this.on[b.dataset.a]?.(); b.blur(); } }); this.g = q.mini.getContext('2d'); this.r = q.rev.getContext('2d'); this.fit(); addEventListener('resize', () => this.fit());
+  }
+  fit() { const d = Math.min(2, devicePixelRatio || 1); for (const c of [this.$.mini, this.$.rev]) { const s = Math.max(64, Math.round((c.clientWidth || 180) * d)); if (c.width !== s) c.width = c.height = s; } this._dial = null; }
+  show(on) { if (this.root.hidden === !on) return; this.root.hidden = !on; if (on) this.fit(); }
+  setUnits(u) { this.units = u; }
+  set(k, v) { if (this._txt.get(k) !== v) { this._txt.set(k, v); this.$[k].textContent = v; } }
+  cls(k, c, on) { const id = k + '.' + c; if (this._txt.get(id) !== on) { this._txt.set(id, on); this.$[k].classList.toggle(c, on); } }
+
+  update(dt, { car, race = null }) {
+    if (this.root.hidden) return; this.t += dt; const h = race?.hud, $ = this.$, circuit = h?.route?.closed, roam = !h || h.mode === 'free' || h.mode === 'every';
+    this.cls('laps', 'off', roam); if (h) { const split = !circuit; this.set('lbl1', split ? 'BEST TIME' : 'BEST LAP'); this.set('lbl2', split ? 'TARGET' : 'LAST LAP'); this.set('best', fmt(h.best, 1)); const T = h.target, next = split && T?.gold ? (h.time <= T.gold ? T.gold : h.time <= T.silver ? T.silver : T.bronze) : 0; this.set('last', fmt(split ? next : h.last, 1)); }
+    this.set('time', fmt(roam ? this.t : circuit ? h.lapTime || .001 : h.time || .001, roam ? 0 : 2)); this.set('lapl', roam ? 'STREETS' : circuit ? 'LAP' : 'DONE'); this.set('lap', roam ? (h?.count2 ? `${h.count2.done}/${h.count2.total}` : 'ALL') : circuit ? `${h.lap}/${h.laps}` : Math.round(h.progress * 100) + '%'); this.set('dl', roam ? 'NITRO' : 'DRIFT REMAIN'); this.set('rem', roam ? Math.round(car.nitro * 100) + '%' : num(h.remain)); this.set('dr', num(h?.drift || 0)); this.set('tt', fmt(h?.time || .001, 1));
+    this.cls('place', 'on', !!(h?.pos && h.of > 1)); if (h?.pos) { this.set('p', String(h.pos)); this.set('of', ord(h.pos).slice(-2) + ' / ' + h.of); } const G = h?.gap; this.cls('place', 'only', !!(G && !h.pos)); if (G) this.set('gap', G.m !== undefined ? `${G.name}  ${G.m > 0 ? '+' : ''}${G.m} m` : `${G.name}  ${G.t < 0 ? '-' : '+'}${Math.abs(G.t).toFixed(1)}`); else this.set('gap', '');
+    // every street
+    const E = h?.mode === 'every'; this.cls('every', 'on', !!E); if (E && h.count2) { const T = h.target; this.set('ecn', `${h.count2.done} / ${h.count2.total}`); this.set('ecl', h.part === 2 ? 'CHISELBOROUGH' : 'CREWKERNE STREETS'); $.ebar.style.width = 100 * h.count2.done / h.count2.total + '%'; if (T) { this.set('en', T.name); this.set('ed', T.d > 950 ? (T.d / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(T.d / 10) * 10) + ' m'); $.ea.style.transform = `rotate(${Math.atan2(T.x - car.pos.x, car.pos.z - T.z) - car.yaw}rad)`; } }
+    // pace note
+    const N = this.opts.notes && !roam ? h.note : null; this.cls('note', 'on', !!N); if (N) { if (this._n !== N.note) { this._n = N.note; $.ni.innerHTML = noteIcon(N.note); $.nn.innerHTML = N.next ? noteIcon(N.next) : ''; this.set('nt', N.note.text); $.note.dataset.g = N.note.kind === 'hairpin' || N.note.kind === 'square' ? 1 : N.note.grade || 6; } this.set('nd', N.dist < 8 ? 'now' : Math.round(N.dist / 10) * 10 + ' m'); $.bar.style.width = Math.min(100, N.dist / 1.4) + '%'; }
+    const live = h?.live > 80; this.cls('pop', 'on', live || this._popT > 0); if (live) { this.set('pv', num(h.live)); this.set('pm', h.mult > 1 ? 'x' + h.mult : 'DRIFT'); this.cls('pop', 'bank', false); this.cls('pop', 'lost', false); this._popT = 0; } else if (this._popT > 0) this._popT -= dt;
+    if (this._msgT > 0 && (this._msgT -= dt) <= 0) this.cls('msg', 'on', false); if (this._bigT > 0 && (this._bigT -= dt) <= 0) $.big.className = 'big';
+    if ((this._sg -= dt) <= 0) { this._sg = .3; this._street(car); } $.fill.setAttribute('y', (24 + 104 * (1 - car.nitro)).toFixed(1)); this.cls('n2o', 'go', !!car.nitroOn);
+    if ((this._mm -= dt) <= 0) { this._mm = .03; this._mini(car, h); } this._rev(dt, car);
+  }
+
+  _street(car) { // name plate of the road under the wheels, and which village
+    const rs = this.world.roadsNear(car.pos.x, car.pos.z); let b = null, bd = 1e9; for (const r of rs) { const d = r.d - r.e.hw - (r.e === this._road ? 1.5 : 0); if (d < bd && d < 4) { bd = d; b = r.e; } } this._road = b; const P = this.world.meta.places; let v = '', vd = 1e12; for (const p of P) { const d = Math.hypot(p.x - car.pos.x, p.z - car.pos.z) / (p.k === 'town' ? 2.6 : p.k === 'village' ? 1.25 : .7); if (d < vd) { vd = d; v = p.n; } } if (vd > 620) v = 'near ' + v;
+    const n = b ? b.name || (b.surf !== 'asphalt' ? 'Green lane' : b.cls === 'service' ? 'Private drive' : b.ref || 'Country lane') : ''; this.street = b?.name || ''; this.village = v; const s = this.opts.sign && n; this.cls('sign', 'on', !!s); if (s && this._sn !== n + v) { this._sn = n + v; this.$.sign.innerHTML = `<b></b><span></span>`; this.$.sign.firstChild.textContent = n; this.$.sign.lastChild.textContent = v + (b.ref && b.name ? '  ' + b.ref : ''); }
+  }
+  _mini(car, h) {
+    const c = this.$.mini, w = c.width, sp = Math.abs(car.speed), z = 1 + Math.min(1, sp / 45) * .75; this.zoom += (z - this.zoom) * .06; const dots = [], marks = [], R = h?.route; for (const r of h?.rivals || []) dots.push({ x: r.pos.x, z: r.pos.z, col: h.mode === 'chase' ? '#ffb52e' : '#ff4438', r: w / 34 }); if (h?.target?.x !== undefined) dots.push({ x: h.target.x, z: h.target.z, col: '#ffc64a', r: w / 30 });
+    if (R) { h.checkpoints.forEach((s, i) => { if (i >= h.cp) { const p = R.at(s); marks.push({ x: p.x, z: p.z, yaw: p.yaw, col: i === h.cp ? '#ffd24a' : '#fff' }); } }); const p = R.at(R.finishS); marks.push({ x: p.x, z: p.z, yaw: p.yaw, col: '#e0a63c' }); }
+    this.maps.mini(this.g, w, w, { x: car.pos.x, z: car.pos.z, yaw: car.yaw, scale: w / 250 / this.zoom, route: R, s: h?.s || 0, guide: h?.guide?.pts, dots, marks });
+  }
+
+  // ---- rev counter ------------------------------------------------------------------------------------------------------
+  _face(S) { // everything that doesn't move, drawn once
+    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = S / 2, A = v => (112 + v / 8 * 250) * Math.PI / 180, ring = (r, w, a, b, col) => { g.beginPath(); g.arc(m, m, r * m, a, b); g.lineWidth = w * m; g.strokeStyle = col; g.stroke(); }; let q = g.createRadialGradient(m, m * .8, m * .1, m, m, m); q.addColorStop(0, '#1d2226'); q.addColorStop(.8, '#0a0c0e'); q.addColorStop(1, '#020303'); g.beginPath(); g.arc(m, m, m * .985, 0, TAU); g.fillStyle = q; g.fill();
+    q = g.createLinearGradient(0, 0, S, S); q.addColorStop(0, '#e9eef2'); q.addColorStop(.35, '#6b747c'); q.addColorStop(.6, '#2a2f34'); q.addColorStop(1, '#aab3bb'); ring(.965, .045, 0, TAU, q); ring(.79, .1, A(7), A(8), '#e2231a'); ring(.79, .1, A(0), A(7), 'rgba(255,255,255,.07)');
+    for (let i = 0; i <= 40; i++) { const a = A(i / 5), big = i % 5 === 0, r0 = big ? .73 : .78; g.beginPath(); g.moveTo(m + Math.cos(a) * m * r0, m + Math.sin(a) * m * r0); g.lineTo(m + Math.cos(a) * m * .845, m + Math.sin(a) * m * .845); g.lineWidth = m * (big ? .026 : .012); g.strokeStyle = i >= 35 ? '#fff' : big ? '#fff' : 'rgba(255,255,255,.7)'; g.stroke(); if (big) { g.save(); g.translate(m + Math.cos(a) * m * .895, m + Math.sin(a) * m * .895); g.font = `italic 700 ${m * .125}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = i >= 35 ? '#ff6a5e' : '#fff'; g.fillText(i / 5, 0, 0); g.restore(); } } return c;
+  }
+  _rev(dt, car) {
+    const c = this.$.rev, S = c.width, g = this.r, m = S / 2, A = v => (112 + v / 8 * 250) * Math.PI / 180; if (!this._dial || this._dial.width !== S) this._dial = this._face(S); g.clearRect(0, 0, S, S); g.drawImage(this._dial, 0, 0); const rv = Math.min(8, Math.max(0, car.rpmReal / 1000 * 1.0)), hot = rv > 7; this.needle += (rv - this.needle) * Math.min(1, 22 * dt);
+    g.beginPath(); g.arc(m, m, m * .79, A(0), A(this.needle)); g.lineWidth = m * .1; g.strokeStyle = hot ? '#ff4a35' : '#2fc04b'; g.globalAlpha = .88; g.stroke(); g.globalAlpha = 1;
+    const gl = g.createRadialGradient(m, m, m * .4, m, m, m * .68); gl.addColorStop(0, hot ? '#5d0f0a' : '#07310f'); gl.addColorStop(.62, hot ? '#e02d1e' : '#29b23f'); gl.addColorStop(.9, hot ? '#ff8a70' : '#8dff8a'); gl.addColorStop(1, 'rgba(0,0,0,.4)'); g.beginPath(); g.arc(m, m, m * .665, 0, TAU); g.fillStyle = gl; g.fill(); g.beginPath(); g.arc(m, m, m * .555, 0, TAU); g.fillStyle = '#07090b'; g.fill();
+    const a = A(this.needle), nx = Math.cos(a), ny = Math.sin(a); g.beginPath(); g.moveTo(m + (nx * .5 - ny * .034) * m, m + (ny * .5 + nx * .034) * m); g.lineTo(m + nx * .86 * m, m + ny * .86 * m); g.lineTo(m + (nx * .5 + ny * .034) * m, m + (ny * .5 - nx * .034) * m); g.closePath(); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = m * .06; g.fill(); g.shadowBlur = 0;
+    const mph = this.units === 'mph'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `italic 800 ${m * .5}px ${FONT}`; g.fillText(Math.round(mph ? car.mph : car.kmh), m * .97, m * .9); g.font = `italic 600 ${m * .145}px ${FONT}`; g.fillStyle = '#9fb0ba'; g.fillText(mph ? 'mph' : 'km/h', m * .98, m * 1.2); g.font = `italic 800 ${m * .24}px ${FONT}`; g.fillStyle = hot ? '#ff6a5e' : '#ffce5a'; g.fillText(car.gear < 0 ? 'R' : car.held ? 'N' : car.gear, m * .98, m * 1.4);
+  }
+
+  // ---- announcements ----------------------------------------------------------------------------------------------------------
+  toast(text, kind = '', secs = 2.2) { const m = this.$.msg; m.textContent = text; m.className = 'msg ' + kind; void m.offsetWidth; m.classList.add('on'); this._txt.set('msg.on', true); this._msgT = secs; }
+  big(text, kind = '', secs = .95) { const b = this.$.big; b.textContent = text; b.className = 'big ' + kind; void b.offsetWidth; b.classList.add('on'); this._bigT = secs; }
+  event(type, d) {
+    const sgn = v => (v < 0 ? '-' : '+') + Math.abs(v).toFixed(2);
+    if (type === 'count') this.big(d.n, 'n'); else if (type === 'go') this.big('GO!', 'go', 1.1); else if (type === 'checkpoint') this.toast(`CHECKPOINT ${d.i}/${d.n}   ${fmt(d.time, 2)}${d.delta === null ? '' : '   ' + sgn(d.delta)}`, d.delta === null ? '' : d.delta <= 0 ? 'good' : 'bad'); else if (type === 'lap') this.toast(`LAP ${d.lap - 1}   ${fmt(d.time, 2)}${d.best ? '   BEST LAP' : ''}`, d.best ? 'gold' : '', 2.8); else if (type === 'finallap') setTimeout(() => this.big('FINAL LAP', 'fl', 1.4), 900);
+    else if (type === 'finish') { this.cls('wrong', 'on', false); this.big(d.type === 'chase' ? (d.caught ? 'CAUGHT!' : 'GOT AWAY') : 'FINISH', d.medal || 'fl', 2.4); } else if (type === 'wrongway') this.cls('wrong', 'on', d); else if (type === 'offroute') { if (d) this.toast(`BACK TO THE ROUTE  ${d.left}`, 'bad', 1.3); } else if (type === 'position') { this.cls('place', 'up', false); this.cls('place', 'down', false); void this.$.place.offsetWidth; this.cls('place', d.up ? 'up' : 'down', true); }
+    else if (type === 'drift') { this.set('pv', '+' + num(d.points)); this.set('pm', d.points > 2500 ? 'SIDEWAYS HERO' : d.points > 1200 ? 'LOVELY STUFF' : d.points > 450 ? 'NICE DRIFT' : 'DRIFT'); this.cls('pop', 'bank', true); this._popT = 1.3; } else if (type === 'driftlost') { this.set('pv', 'LOST'); this.set('pm', 'HIT SOMETHING'); this.cls('pop', 'lost', true); this._popT = 1.1; } else if (type === 'street') this.toast(`${d.name}  ${d.done}/${d.total}`, 'good', 2.6); else if (type === 'part2') { this.big('ALL OF CREWKERNE!', 'gold', 3); setTimeout(() => this.toast('Part two: Chiselborough', 'gold', 4), 2800); } else if (type === 'alldone') this.big('EVERY STREET DRIVEN', 'gold', 4); else if (type === 'reset') this.cls('wrong', 'on', false);
+  }
+  dispose() { this.root.remove(); }
+}

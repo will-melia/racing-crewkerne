@@ -1,0 +1,1 @@
+[out:json][timeout:180];(way["highway"](around:8400,50.8838,-2.7965);node["highway"~"traffic_signals|crossing|street_lamp|mini_roundabout|bus_stop|speed_camera"](around:8400,50.8838,-2.7965););out body geom;

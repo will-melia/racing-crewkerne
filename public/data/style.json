@@ -1,0 +1,2458 @@
+{
+ "default": {
+  "mix": {
+   "hamstone": 0.4,
+   "ashlar": 0,
+   "stone": 0.2,
+   "render": 0.15,
+   "brick": 0.25
+  },
+  "hamstone": "#b59361",
+  "render": [
+   "#e6e0cf",
+   "#dcd6c6"
+  ],
+  "brick": "#9d5b44",
+  "roof": {
+   "slate": 0.6,
+   "claytile": 0.4,
+   "thatch": 0
+  },
+  "roofHex": {
+   "slate": "#5d5e63",
+   "claytile": "#7a5443"
+  },
+  "form": "semi",
+  "storeys": 2,
+  "boundary": "stonewall",
+  "notes": "Old core is hamstone rubble; estates are buff brick/reconstituted stone or red brick."
+ },
+ "streets": {
+  "Market Square": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.15,
+    "brick": 0
+   },
+   "hamstone": "#b59260",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 3,
+   "boundary": "none",
+   "notes": "Ochre-brown hamstone, stone mullions/surrounds, white sashes, dark shopfront fascias, brick and stone chimneys, pinkish-grey paving."
+  },
+  "George Lane": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.15,
+    "brick": 0
+   },
+   "hamstone": "#b59260",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 3,
+   "boundary": "none",
+   "notes": "Ochre-brown hamstone, stone mullions/surrounds, white sashes, dark shopfront fascias, brick and stone chimneys, pinkish-grey paving.",
+   "inferred": true
+  },
+  "RedLion Court": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.15,
+    "brick": 0
+   },
+   "hamstone": "#b59260",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 3,
+   "boundary": "none",
+   "notes": "Ochre-brown hamstone, stone mullions/surrounds, white sashes, dark shopfront fascias, brick and stone chimneys, pinkish-grey paving.",
+   "inferred": true
+  },
+  "George Shopping Centre": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.15,
+    "brick": 0
+   },
+   "hamstone": "#b59260",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 3,
+   "boundary": "none",
+   "notes": "Ochre-brown hamstone, stone mullions/surrounds, white sashes, dark shopfront fascias, brick and stone chimneys, pinkish-grey paving.",
+   "inferred": true
+  },
+  "Victoria Mews": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.15,
+    "brick": 0
+   },
+   "hamstone": "#b59260",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 3,
+   "boundary": "none",
+   "notes": "Ochre-brown hamstone, stone mullions/surrounds, white sashes, dark shopfront fascias, brick and stone chimneys, pinkish-grey paving.",
+   "inferred": true
+  },
+  "Market Street": {
+   "mix": {
+    "hamstone": 0.65,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.2,
+    "brick": 0.05
+   },
+   "hamstone": "#b9965e",
+   "render": [
+    "#e8e2cc",
+    "#d8d2c0",
+    "#ece9df"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Two-storey hamstone and cream-render shops with slate roofs; wide paved area with black lamp posts and a few trees."
+  },
+  "West Street": {
+   "mix": {
+    "hamstone": 0.65,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.2,
+    "brick": 0.05
+   },
+   "hamstone": "#b9965e",
+   "render": [
+    "#e8e2cc",
+    "#d8d2c0",
+    "#ece9df"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Two-storey hamstone and cream-render shops with slate roofs; wide paved area with black lamp posts and a few trees.",
+   "inferred": true
+  },
+  "Church Street": {
+   "mix": {
+    "hamstone": 0.65,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.2,
+    "brick": 0.05
+   },
+   "hamstone": "#b9965e",
+   "render": [
+    "#e8e2cc",
+    "#d8d2c0",
+    "#ece9df"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Two-storey hamstone and cream-render shops with slate roofs; wide paved area with black lamp posts and a few trees.",
+   "inferred": true
+  },
+  "Abbey Street": {
+   "mix": {
+    "hamstone": 0.65,
+    "ashlar": 0.1,
+    "stone": 0,
+    "render": 0.2,
+    "brick": 0.05
+   },
+   "hamstone": "#b9965e",
+   "render": [
+    "#e8e2cc",
+    "#d8d2c0",
+    "#ece9df"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.8,
+    "claytile": 0.2,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Two-storey hamstone and cream-render shops with slate roofs; wide paved area with black lamp posts and a few trees.",
+   "inferred": true
+  },
+  "East Street": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys."
+  },
+  "North Street": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys.",
+   "inferred": true
+  },
+  "South Street": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys.",
+   "inferred": true
+  },
+  "Church Path": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys.",
+   "inferred": true
+  },
+  "Court Barton": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys.",
+   "inferred": true
+  },
+  "Oxen Road": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys.",
+   "inferred": true
+  },
+  "Hermitage Street": {
+   "mix": {
+    "hamstone": 0.8,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.07
+   },
+   "hamstone": "#ab8a58",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Hamstone terraces with low stone piers and railings; opposite side old rubble retaining wall under a tall hedge."
+  },
+  "Mount Pleasant": {
+   "mix": {
+    "hamstone": 0.45,
+    "ashlar": 0,
+    "stone": 0.15,
+    "render": 0.25,
+    "brick": 0.15
+   },
+   "hamstone": "#ad8f62",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Set-back detached houses behind rubble stone walls and big trees; some white render outbuildings, iron gates.",
+   "inferred": true
+  },
+  "Gouldsbrook Terrace": {
+   "mix": {
+    "hamstone": 0.8,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.07
+   },
+   "hamstone": "#ab8a58",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Hamstone terraces with low stone piers and railings; opposite side old rubble retaining wall under a tall hedge.",
+   "inferred": true
+  },
+  "Barn Street": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0,
+    "stone": 0.15,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#bea06c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.4,
+    "claytile": 0.6,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Terraces with coped gables one side; converted barns in paler golden rubble with clay tiles and high stone yard walls."
+  },
+  "Lyewater": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0,
+    "stone": 0.15,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#bea06c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.4,
+    "claytile": 0.6,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Terraces with coped gables one side; converted barns in paler golden rubble with clay tiles and high stone yard walls.",
+   "inferred": true
+  },
+  "Hewish Lane": {
+   "mix": {
+    "hamstone": 0.75,
+    "ashlar": 0,
+    "stone": 0.15,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#bea06c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.4,
+    "claytile": 0.6,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Terraces with coped gables one side; converted barns in paler golden rubble with clay tiles and high stone yard walls.",
+   "inferred": true
+  },
+  "Barn Close": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.45,
+    "brick": 0.55
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e9e1c4",
+    "#efece2"
+   ],
+   "brick": "#a35b44",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#8f5a45"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "brickwall",
+   "notes": "Red-brick and cream-render bungalows and houses, warm red-brown tiles, low brick garden walls, grass verge with conifers."
+  },
+  "Barn Crescent": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.45,
+    "brick": 0.55
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e9e1c4",
+    "#efece2"
+   ],
+   "brick": "#a35b44",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#8f5a45"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "brickwall",
+   "notes": "Red-brick and cream-render bungalows and houses, warm red-brown tiles, low brick garden walls, grass verge with conifers.",
+   "inferred": true
+  },
+  "Southmead Crescent": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.45,
+    "brick": 0.55
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e9e1c4",
+    "#efece2"
+   ],
+   "brick": "#a35b44",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#8f5a45"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "brickwall",
+   "notes": "Red-brick and cream-render bungalows and houses, warm red-brown tiles, low brick garden walls, grass verge with conifers.",
+   "inferred": true
+  },
+  "Southmead Terrace": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.45,
+    "brick": 0.55
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e9e1c4",
+    "#efece2"
+   ],
+   "brick": "#a35b44",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#8f5a45"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "brickwall",
+   "notes": "Red-brick and cream-render bungalows and houses, warm red-brown tiles, low brick garden walls, grass verge with conifers.",
+   "inferred": true
+  },
+  "Maincombe Close": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.45,
+    "brick": 0.55
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e9e1c4",
+    "#efece2"
+   ],
+   "brick": "#a35b44",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#8f5a45"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "brickwall",
+   "notes": "Red-brick and cream-render bungalows and houses, warm red-brown tiles, low brick garden walls, grass verge with conifers.",
+   "inferred": true
+  },
+  "Curriott Hill Road": {
+   "mix": {
+    "hamstone": 0.05,
+    "ashlar": 0,
+    "stone": 0.05,
+    "render": 0.15,
+    "brick": 0.75
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a9603f",
+   "roof": {
+    "slate": 0.15,
+    "claytile": 0.85,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#96573f"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "hedge",
+   "notes": "Interwar/postwar red-brick detached bungalows, terracotta roofs, clipped hedges and low rubble walls; narrow lane."
+  },
+  "Curriott Hill": {
+   "mix": {
+    "hamstone": 0.05,
+    "ashlar": 0,
+    "stone": 0.05,
+    "render": 0.15,
+    "brick": 0.75
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a9603f",
+   "roof": {
+    "slate": 0.15,
+    "claytile": 0.85,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#96573f"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "hedge",
+   "notes": "Interwar/postwar red-brick detached bungalows, terracotta roofs, clipped hedges and low rubble walls; narrow lane.",
+   "inferred": true
+  },
+  "Lyme Road": {
+   "mix": {
+    "hamstone": 0.45,
+    "ashlar": 0,
+    "stone": 0.15,
+    "render": 0.25,
+    "brick": 0.15
+   },
+   "hamstone": "#ad8f62",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Set-back detached houses behind rubble stone walls and big trees; some white render outbuildings, iron gates."
+  },
+  "Chard Road": {
+   "mix": {
+    "hamstone": 0.45,
+    "ashlar": 0,
+    "stone": 0.15,
+    "render": 0.25,
+    "brick": 0.15
+   },
+   "hamstone": "#ad8f62",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Set-back detached houses behind rubble stone walls and big trees; some white render outbuildings, iron gates.",
+   "inferred": true
+  },
+  "Park View": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts."
+  },
+  "Brickyard Lane": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts."
+  },
+  "Kithill": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Ashlands Road": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Ashlands Close": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Laburnum Crescent": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Seaborough View": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Windmill Rise": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Winyards View": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Valley Road": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Vale Close": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.05,
+    "brick": 0.95
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#6e5348"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1970s buff/yellow brick bungalows, brown concrete tiles, white windows, open gravel/lawn fronts.",
+   "inferred": true
+  },
+  "Bowhayes": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.9,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1980s-90s buff reconstituted-stone bungalows with brown tiles; block-paved street, small lawns, bollards."
+  },
+  "Bramley Close": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.9,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1980s-90s buff reconstituted-stone bungalows with brown tiles; block-paved street, small lawns, bollards.",
+   "inferred": true
+  },
+  "Hazel View": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.9,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1980s-90s buff reconstituted-stone bungalows with brown tiles; block-paved street, small lawns, bollards.",
+   "inferred": true
+  },
+  "Henley View": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.9,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "bungalow",
+   "storeys": 1,
+   "boundary": "open",
+   "notes": "1980s-90s buff reconstituted-stone bungalows with brown tiles; block-paved street, small lawns, bollards.",
+   "inferred": true
+  },
+  "Maple Drive": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Oak Drive": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Sycamore Drive": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Willow Way": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Beechwood Drive": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Alder Grove": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Aspen Way": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Birch Way": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Holly Grove": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Hawthorne Close": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Chestnut Avenue": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Severalls Park Avenue": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Wyvern Court": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "1960s-70s buff artificial-stone semis and detached, brown concrete tiles, open fronts, timber panel fences.",
+   "inferred": true
+  },
+  "Flaxfield Drive": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Fox Meadows": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Bushfield Road": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Burbage Way": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Lang Road": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Langmead Road": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Thomson Drive": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Draper Close": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Harper Road": {
+   "mix": {
+    "hamstone": 0.1,
+    "ashlar": 0,
+    "stone": 0.3,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#a06049",
+   "roof": {
+    "slate": 0.3,
+    "claytile": 0.7,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "open",
+   "notes": "Modern estate: mix of red brick, buff stone and cream render, brown tiles, open frontages.",
+   "inferred": true
+  },
+  "Blacknell Lane": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.1,
+    "brick": 0.9
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#b9b7b0",
+    "#cfc8b6"
+   ],
+   "brick": "#a89478",
+   "roof": {
+    "slate": 1,
+    "claytile": 0,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#6b6f75",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 1,
+   "boundary": "fence",
+   "notes": "Large corrugated sheds (grey, beige, blue doors), grey steel palisade fencing, concrete block walls, rough gravel/tarmac."
+  },
+  "Cropmead Trading Estate": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.1,
+    "brick": 0.9
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#b9b7b0",
+    "#cfc8b6"
+   ],
+   "brick": "#a89478",
+   "roof": {
+    "slate": 1,
+    "claytile": 0,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#6b6f75",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 1,
+   "boundary": "fence",
+   "notes": "Large corrugated sheds (grey, beige, blue doors), grey steel palisade fencing, concrete block walls, rough gravel/tarmac.",
+   "inferred": true
+  },
+  "Furland Way": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.1,
+    "brick": 0.9
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#b9b7b0",
+    "#cfc8b6"
+   ],
+   "brick": "#a89478",
+   "roof": {
+    "slate": 1,
+    "claytile": 0,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#6b6f75",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 1,
+   "boundary": "fence",
+   "notes": "Large corrugated sheds (grey, beige, blue doors), grey steel palisade fencing, concrete block walls, rough gravel/tarmac.",
+   "inferred": true
+  },
+  "Furland Road": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.1,
+    "brick": 0.9
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#b9b7b0",
+    "#cfc8b6"
+   ],
+   "brick": "#a89478",
+   "roof": {
+    "slate": 1,
+    "claytile": 0,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#6b6f75",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 1,
+   "boundary": "fence",
+   "notes": "Large corrugated sheds (grey, beige, blue doors), grey steel palisade fencing, concrete block walls, rough gravel/tarmac.",
+   "inferred": true
+  },
+  "Fortibus Road": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0,
+    "render": 0.1,
+    "brick": 0.9
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#b9b7b0",
+    "#cfc8b6"
+   ],
+   "brick": "#a89478",
+   "roof": {
+    "slate": 1,
+    "claytile": 0,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#6b6f75",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 1,
+   "boundary": "fence",
+   "notes": "Large corrugated sheds (grey, beige, blue doors), grey steel palisade fencing, concrete block walls, rough gravel/tarmac.",
+   "inferred": true
+  },
+  "Station Road": {
+   "mix": {
+    "hamstone": 0.2,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.15,
+    "brick": 0.55
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9c5f49",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "A356: weathered timber paling fence, pavement one side, high hedge the other; newer houses and units beyond."
+  },
+  "Yeovil Road": {
+   "mix": {
+    "hamstone": 0.3,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "hedge",
+   "notes": "Edge-of-town road: tall green hedge banks and trees, few buildings."
+  },
+  "Tower Hill Road": {
+   "mix": {
+    "hamstone": 0.3,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "hedge",
+   "notes": "Edge-of-town road: tall green hedge banks and trees, few buildings.",
+   "inferred": true
+  },
+  "Broadshard Road": {
+   "mix": {
+    "hamstone": 0.3,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "hedge",
+   "notes": "Edge-of-town road: tall green hedge banks and trees, few buildings.",
+   "inferred": true
+  },
+  "Butts Quarry Lane": {
+   "mix": {
+    "hamstone": 0.3,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "hedge",
+   "notes": "Edge-of-town road: tall green hedge banks and trees, few buildings.",
+   "inferred": true
+  },
+  "Easthams Road": {
+   "mix": {
+    "hamstone": 0.3,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.2,
+    "brick": 0.4
+   },
+   "hamstone": "#b59361",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.6,
+    "claytile": 0.4,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "hedge",
+   "notes": "Edge-of-town road: tall green hedge banks and trees, few buildings.",
+   "inferred": true
+  }
+ },
+ "villages": {
+  "Merriott": {
+   "mix": {
+    "hamstone": 0,
+    "ashlar": 0,
+    "stone": 0.85,
+    "render": 0.05,
+    "brick": 0.1
+   },
+   "hamstone": "#b7986a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#b29372",
+   "roof": {
+    "slate": 0,
+    "claytile": 1,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#66493c"
+   },
+   "form": "semi",
+   "storeys": 2,
+   "boundary": "fence",
+   "notes": "Seen on Greys Rd only (postwar buff stone estate); older Broadway is likely hamstone cottages."
+  },
+  "Chiselborough": {
+   "mix": {
+    "hamstone": 0.85,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.05,
+    "brick": 0
+   },
+   "hamstone": "#ad8c5a",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.35,
+    "claytile": 0.65,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#80583f"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "stonewall",
+   "notes": "Hamstone rubble cottages, gable ends to road, clay tiles, low rubble walls, hedges, wide grass verges, unmarked lanes. No thatch seen."
+  },
+  "Hinton St George": {
+   "mix": {
+    "hamstone": 0.85,
+    "ashlar": 0,
+    "stone": 0.1,
+    "render": 0.05,
+    "brick": 0
+   },
+   "hamstone": "#bb9860",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.4,
+    "claytile": 0.5,
+    "thatch": 0.1
+   },
+   "roofHex": {
+    "slate": "#5d5e63",
+    "claytile": "#7a5443"
+   },
+   "form": "detached",
+   "storeys": 2,
+   "boundary": "hedge",
+   "notes": "Seen only New Road: very tall clipped hedges, field gate, low golden-stone bungalows. Building mix partly assumed.",
+   "inferred": true
+  },
+  "Haselbury Plucknett": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "No Street View at the point tried; copied from old Crewkerne/Chiselborough.",
+   "inferred": true
+  },
+  "Misterton": {
+   "mix": {
+    "hamstone": 0.82,
+    "ashlar": 0,
+    "stone": 0.08,
+    "render": 0.05,
+    "brick": 0.05
+   },
+   "hamstone": "#b4905c",
+   "render": [
+    "#e6e0cf",
+    "#dcd6c6"
+   ],
+   "brick": "#9d5b44",
+   "roof": {
+    "slate": 0.55,
+    "claytile": 0.45,
+    "thatch": 0
+   },
+   "roofHex": {
+    "slate": "#56564f",
+    "claytile": "#7a5443"
+   },
+   "form": "terrace",
+   "storeys": 2,
+   "boundary": "none",
+   "notes": "No Street View at the point tried; copied from old Crewkerne streets.",
+   "inferred": true
+  }
+ },
+ "hedge": {
+  "sunlit": "#6e8c36",
+  "shaded": "#354a20",
+  "clippedHeight": [
+   1.0,
+   2.0
+  ],
+  "laneHeight": [
+   1.5,
+   3.5
+  ],
+  "notes": "Dense, small-leaved, slightly ragged, often on a bank or over a stone wall; ivy and weeds at the foot. In March hedges are brown twiggy (#7a604a); in summer full green."
+ },
+ "verge": {
+  "grass": "#6b8a38",
+  "notes": "Uneven, with longer tufts and weeds against walls and hedges; town lanes often have no verge, just a weedy strip. Estate lawns are smoother."
+ },
+ "road": {
+  "tarmac": "#65646a",
+  "lane": "#706963",
+  "pavement": "#8a8580",
+  "kerb": "#a9a59c",
+  "blockPaving": "#a07868",
+  "markings": "Dashed white centre line on A/through roads (A356 Station Road, Yeovil Road, Lyme Road); edge lines and SLOW on Yeovil Road. None on residential streets, Hermitage/Barn Street or lanes. Yellow lines along kerbs in East Street and the centre (double yellows in centre partly inferred). Patched, mottled surfaces."
+ },
+ "landmarks": {
+  "St Bartholomew's Church": "Golden-brown weathered hamstone, Perpendicular: tall square tower with stair turret, pinnacles and clock face; large traceried windows; crenellated parapets; low-pitched dark roof; green churchyard with leaning grey headstones and chest tombs.",
+  "Market Square Town Hall": "Two-storey hamstone Victorian building with central gable, three tall round-headed upper windows, pinnacles, arched side doorway, steps and black railings; stands on the corner of the square."
+ }
+}

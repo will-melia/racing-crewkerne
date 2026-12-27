@@ -1,0 +1,23 @@
+// Proves every event is a connected, drivable route and every street in the "Every Street" lists can be driven to from Market Square.
+// node tools/test_routes.mjs [--targets]   (--targets prints suggested medal times from the speed model)
+import fs from 'fs'; import { World } from '../src/world/world.js'; import { RouteFinder, EVENTS, estimate, speedProfile } from '../src/race/routes.js'; import { EveryStreet } from '../src/race/everystreet.js';
+const js = n => JSON.parse(fs.readFileSync(new URL(`../public/data/${n}.json`, import.meta.url))), w = new World(); w.meta = js('meta'); w.style = {}; w._roads(js('roads')); // no height map needed: roads carry their own heights
+const f = new RouteFinder(w), T = process.argv.includes('--targets'); let bad = 0; const fail = m => { bad++; console.log('  FAIL ' + m); }, mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+for (const ev of EVENTS) {
+  if (!ev.waypoints) { console.log(`\n${ev.name} [${ev.type}]`); continue; }
+  const t0 = performance.now(); let r; try { r = f.event(ev); } catch (e) { fail(ev.name + ': ' + e.message); continue; } const ms = performance.now() - t0; if (!r) { console.log('\n' + ev.name); fail('no route'); continue; }
+  const P = r.pts, laps = ev.laps || 1, est = estimate(r, laps), v = speedProfile(r), up = Math.max(...P.map(p => p.y)) - Math.min(...P.map(p => p.y)), dirt = P.filter(p => p.surf !== 'asphalt').length / P.length;
+  console.log(`\n${ev.name} [${ev.type}] ${(r.raceLen / 1000).toFixed(2)} km${laps > 1 ? ' x' + laps : ''}, climb range ${up.toFixed(0)} m, ${(dirt * 100).toFixed(0)}% loose, avg ${(r.raceLen * laps / est * 3.6).toFixed(0)} km/h, ideal ${mmss(est)}, gold ${ev.type === 'drift' ? ev.targets.gold : mmss(ev.targets.gold)}, ${r.checkpoints().length} checkpoints, ${r.notes.length} notes, ${ms.toFixed(0)} ms`);
+  console.log('  ' + r.streets.join(' > ')); if (T) console.log('  targets', JSON.stringify({ gold: Math.round(est * 1.1), silver: Math.round(est * 1.22), bronze: Math.round(est * 1.45) }), 'top', (Math.max(...v) * 3.6).toFixed(0), '|', r.notes.slice(0, 14).map(n => n.text).join(', '));
+  if (r.uturns) fail(r.uturns + ' U-turns'); for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); if (d > 6 || !isFinite(d) || !isFinite(P[i].k)) { fail(`gap ${d.toFixed(1)} m at ${P[i].x | 0},${P[i].z | 0}`); break; } if (Math.abs(P[i].y - P[i - 1].y) > 2) { fail(`step in height at ${P[i].x | 0},${P[i].z | 0}`); break; } }
+  if (r.closed && Math.hypot(P[0].x - P.at(-1).x, P[0].z - P.at(-1).z) > 6) fail('does not close'); if (P.some(p => p.edge.priv)) fail('uses a private road: ' + [...new Set(P.filter(p => p.edge.priv).map(p => p.edge.id))]);
+  const wrong = r.parts.filter(p => p.rev && p.e.oneway); if (wrong.length && ev.oneway !== false) fail('wrong way up a one-way street'); for (const s of ev.must || []) if (!r.streets.includes(s)) fail('misses ' + s);
+  for (const [i, s] of r.checkpoints().entries()) { const p = r.at(s), q = r.locate(p.x, p.z, s); if (Math.abs(q.s - s) > 3) fail('locate() is off at checkpoint ' + i); }
+}
+const every = new EveryStreet(w, f), reach = f.reachable(57, -112); let ok = 0; const lost = [];
+for (const s of every.streets) if (s.edges.length && s.edges.every(e => reach.has(e.id))) ok++; else lost.push(s.edges.length ? `${s.name} (${s.edges.filter(e => !reach.has(e.id)).length} of ${s.edges.length} pieces cut off, ${s.edges.filter(e => !reach.has(e.id)).reduce((a, e) => a + e.len, 0).toFixed(0)} of ${s.len.toFixed(0)} m)` : s.name + ' (no road with this name)');
+const km = p => (every.streets.filter(s => s.part === p).reduce((a, s) => a + s.len, 0) / 1000).toFixed(1);
+console.log(`\nEvery street: ${ok} of ${every.streets.length} fully reachable from Market Square (Crewkerne ${every.count(1).total} streets, ${km(1)} km; Chiselborough ${every.count(2).total}, ${km(2)} km)`); if (lost.length) { console.log('  not fully reachable:\n   ' + lost.join('\n   ')); }
+const hard = every.streets.filter(s => !s.edges.length || s.edges.reduce((a, e) => a + (reach.has(e.id) ? e.len : 0), 0) < .6 * s.len); if (hard.length) fail('cannot reach 60% of: ' + hard.map(s => s.name).join(', '));
+const odd = every.streets.filter(s => s.edges.some(e => e.priv || ['construction', 'pedestrian'].includes(e.cls) || e.w < 3)); console.log('  worth knowing: ' + odd.map(s => `${s.name} (${[...new Set(s.edges.map(e => e.priv ? 'private' : e.cls))].join('/')}, ${Math.min(...s.edges.map(e => e.w))} m wide)`).join(', '));
+console.log(bad ? `\n${bad} PROBLEMS` : `\nALL GOOD: ${EVENTS.length} events`); process.exit(bad ? 1 : 0);
