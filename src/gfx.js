@@ -11,7 +11,7 @@ const DEV = new URLSearchParams(globalThis.location?.search);
 export const WEATHER = {
   sunny: { dir: [.5546, .742, .3767], sun: '#fff1d6', int: 4.2, env: .5, exp: 1.05, fog: '#b9cde0', dens: .00016 },
   golden: { dir: [.7588, .3429, .5538], sun: '#ffc98a', int: 3.6, env: .6, exp: 1.25, fog: '#d9c3a6', dens: .00022 },
-  overcast: { dir: [.8009, .3926, .4521], sun: '#e6ecf2', int: .9, env: .95, exp: 1.2, fog: '#bcc3c8', dens: .00042 },
+  overcast: { dir: [.8009, .3926, .4521], sun: '#e6ecf2', int: 2, env: .38, exp: 1.04, fog: '#bcc3c8', dens: .00026 },
 };
 /** High-range sky from two plain images (tools/build_sky.py): colour x 2^(6 gain). */
 async function loadSky(name) {

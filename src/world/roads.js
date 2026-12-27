@@ -42,7 +42,7 @@ function roadMaterial(loose) {
       if(mk>3.5 && ed>2.){ float Y=line(au-(hw-.2),.045)+line(au-(hw-.38),.045); col=mix(col,yel,clamp(Y,0.,1.)*.9); }
       float gut=smoothstep(hw-.5,hw,au); col*=1.-.18*gut;
       if(pav>.5){ float k=au-hw; if(k>-.005){ col=k<.13? vec3(.33,.32,.295)*(.8+.3*n2)*(1.-.5*(1.-smoothstep(.0,.03,abs(mod(v,.9)-.0)))) : vec3(.215,.208,.195)*mix(1.,al,.7)*mix(.85,1.15,n1-.5); if(pav<1.5) col=mix(col,grass,smoothstep(1.6,1.95,k+(n2-1.)*.3)); roughV=.95; } }
-      else { float edge=smoothstep(hw-.22,hw+.1,au+(n2-1.)*.55); vec3 mudv=vec3(.17,.125,.075)*gr.g; col=mix(col,mudv,smoothstep(hw-.55,hw,au+(n2-1.)*.5)*.55); col=mix(col,grass,edge); }
+      else { float edge=smoothstep(hw-.22,hw+.1,au+(n2-1.)*.55); vec3 mudv=vec3(.17,.125,.075)*gr.g; if(pav>.2) col=mix(col,vec3(.215,.208,.195)*mix(.85,1.15,n1-.5),smoothstep(hw-.02,hw+.02,au)); else { col=mix(col,mudv,smoothstep(hw-.55,hw,au+(n2-1.)*.5)*.55); col=mix(col,grass,edge); } }
       roughV=mix(.94,.78,smoothstep(.5,.1,abs(au-hw*.5)));`}
       diffuseColor.rgb=col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughV;')
@@ -83,11 +83,11 @@ export class Roads {
   * build(c, world) {
     const A = buf(), L = buf(), SF = { asphalt: 0, gravel: 1, dirt: 2, grass: 3, paving: 4 };
     for (const run of this.byChunk.get(c.key) || []) {
-      const e = run.e, P = this.profile(e), sa = e.s[run.a], sb = e.s[run.b], B = e.surf === 'asphalt' ? A : L, hw = e.hw, mk = markOf(e), pav = !c.lod && hasPavement(e), sf = SF[e.surf]; let prev = -1;
+      const e = run.e, P = this.profile(e), sa = e.s[run.a], sb = e.s[run.b], B = e.surf === 'asphalt' ? A : L, hw = e.hw, mk = markOf(e), pav = !c.lod && hasPavement(e), sf = SF[e.surf], hard = world.paved(e), beyond = (p, s) => pav ? (mk > 3 || hard || world.nearWall(p.x - p.tz * s * (hw + 2.2), p.z + p.tx * s * (hw + 2.2), 2) ? 2 : 1) : hard ? .4 : 0; let prev = -1; // what lies past the kerb: 0 grass, .4 paving with no kerb, 1 pavement then grass, 2 pavement then more paving
       for (let i = 0; i < P.length; i++) {
         const p = P[i]; if ((p.s < sa - .01 && !(P[i + 1]?.s > sa)) || (p.s > sb + .01 && !(P[i - 1]?.s < sb))) { prev = -1; continue; }
         const nx = -p.tz, nz = p.tx, ed = Math.min(P.gA || P.s0 ? p.s - P.s0 : 99, P.gB || P.s1 < e.len ? P.s1 - p.s : 99), g = P.gA && p.s - P.s0 < e.len / 2 ? -1 : P.gB ? 1 : 0; // drive on the left
-        const row = B.n, V = (u, y) => B.v(p.x + nx * u, y, p.z + nz * u, u, p.s, hw, ed, mk, pav ? (mk > 3 ? 2 : 1) : 0, sf, g), Y = p.y + .02;
+        const pl = beyond(p, -1), pr = beyond(p, 1), row = B.n, V = (u, y) => B.v(p.x + nx * u, y, p.z + nz * u, u, p.s, hw, ed, mk, u < 0 ? pl : pr, sf, g), Y = p.y + .02;
         if (pav) { V(-hw - 3, world.terrainY(p.x - nx * (hw + 3), p.z - nz * (hw + 3)) - .03); V(-hw - 1.75, Y + .1); V(-hw - .01, Y + .1); V(-hw, Y); V(0, Y + .03); V(hw, Y); V(hw + .01, Y + .1); V(hw + 1.75, Y + .1); V(hw + 3, world.terrainY(p.x + nx * (hw + 3), p.z + nz * (hw + 3)) - .03); }
         else if (e.bridge) { V(-hw, Y - .6); V(-hw, Y); V(0, Y + .02); V(hw, Y); V(hw, Y - .6); }
         else { const o = 1.6, ty = u => c.lod ? Y - .14 : world.terrainY(p.x + nx * u, p.z + nz * u) - .02; V(-hw - o, ty(-hw - o)); V(-hw, Y); V(0, Y + .03); V(hw, Y); V(hw + o, ty(hw + o)); }

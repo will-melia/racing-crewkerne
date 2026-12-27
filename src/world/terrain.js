@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHUNK, LAT, LN, rnd, hasPavement } from './world.js';
+import { CHUNK, LAT, LN, rnd, key, hasPavement } from './world.js';
 import { tex, avg } from './materials.js';
 
 // Ground colours (sRGB), matched by eye to Street View / aerial views around Crewkerne in spring.
@@ -24,8 +24,16 @@ export function paintGround(g, world, x0, z0, size, px, far = false) {
     g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(X(p[i]), Z(p[i + 1])) : g.moveTo(X(p[0]), Z(p[1])); g.lineWidth = Math.max(.6, (l.kind === 'river' ? 5 : l.kind === 'stream' ? 1.6 : far ? 5 : 3) * s); g.strokeStyle = l.kind === 'river' || l.kind === 'stream' ? '#46513f' : '#4d6330'; g.stroke(); } }
   const es = roadsIn(world, x0 - 12, z0 - 12, x0 + size + 12, z0 + size + 12);
   const road = (e, w, c) => { g.beginPath(); for (let i = 0; i < e.n; i++) i ? g.lineTo(X(e.x[i]), Z(e.z[i])) : g.moveTo(X(e.x[0]), Z(e.z[0])); g.lineWidth = Math.max(.7, w * s); g.strokeStyle = c; g.stroke(); };
-  for (const e of es) if (!e.bridge) hasPavement(e) ? road(e, e.w + 3.6, '#83817c') : road(e, e.w + 2.6, e.surf === 'asphalt' ? '#6f7a45' : '#7d7048');
+  for (const e of es) if (!e.bridge) hasPavement(e) ? road(e, e.w + 3.6, '#83817c') : road(e, e.w + 2.6, world.paved(e) ? '#83817c' : e.surf === 'asphalt' ? '#6f7a45' : '#7d7048');
+  if (!far) aprons(g, world, x0, z0, size, s);
   for (const e of es) road(e, e.w + (far ? 1 : 0), { asphalt: '#6a6a69', gravel: '#9a8a70', dirt: '#86684a', grass: '#78863f', paving: '#96897a' }[e.surf]);
+}
+/** Town houses that front straight onto the pavement: the paving runs up to their walls. */
+function aprons(g, w, x0, z0, size, s) {
+  g.lineCap = 'butt'; g.strokeStyle = '#83817c'; const c = v => Math.floor(v / CHUNK); for (let j = c(z0 - 20); j <= c(z0 + size + 20); j++) for (let i = c(x0 - 20); i <= c(x0 + size + 20); i++) for (const b of w.bldByChunk.get(key(i, j)) || []) { const p = b.p; if (!p.some((_, k) => !(k & 1) && w.roadsNear(p[k], p[k + 1]).some(r => r.e.town))) continue;
+    for (let k = 0, q = p.length - 2; k < p.length; q = k, k += 2) { const ax = p[q], az = p[q + 1], bx = p[k], bz = p[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 3); for (let m = 0; m < n; m++) { const u = (m + .5) / n; let gap = 9; for (const r of w.roadsNear(ax + (bx - ax) * u, az + (bz - az) * u)) if (r.e.town && !r.e.bridge && (hasPavement(r.e) || w.paved(r.e))) gap = Math.min(gap, r.d - r.e.hw - (hasPavement(r.e) ? 1.8 : 1.3)); if (gap > 2) continue;
+      g.lineWidth = 2 * (Math.max(0, gap) + .9) * s; g.beginPath(); g.moveTo((ax + (bx - ax) * m / n - x0) * s, (az + (bz - az) * m / n - z0) * s); g.lineTo((ax + (bx - ax) * (m + 1) / n - x0) * s, (az + (bz - az) * (m + 1) / n - z0) * s); g.stroke(); } } }
+  g.lineCap = 'round';
 }
 export function roadsIn(w, x0, z0, x1, z1) { const s = new Set(), C = 32, h = w.meta.half, gw = w.gw, c = v => Math.min(gw - 1, Math.max(0, Math.floor((v + h) / C))); for (let j = c(z0); j <= c(z1); j++) for (let i = c(x0); i <= c(x1); i++) for (let k = w.cellStart[j * gw + i]; k < w.cellStart[j * gw + i + 1]; k++) s.add(w.seg.e[w.cellList[k]]); return [...s].map(i => w.edges[i]); }
 
