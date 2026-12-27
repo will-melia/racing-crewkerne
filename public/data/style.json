@@ -203,13 +203,13 @@
   },
   "West Street": {
    "mix": {
-    "hamstone": 0.65,
-    "ashlar": 0.1,
-    "stone": 0,
-    "render": 0.2,
-    "brick": 0.05
+    "hamstone": 0.88,
+    "ashlar": 0,
+    "stone": 0.04,
+    "render": 0.06,
+    "brick": 0.02
    },
-   "hamstone": "#b9965e",
+   "hamstone": "#a88656",
    "render": [
     "#e8e2cc",
     "#d8d2c0",
@@ -228,7 +228,7 @@
    "form": "terrace",
    "storeys": 2,
    "boundary": "none",
-   "notes": "Two-storey hamstone and cream-render shops with slate roofs; wide paved area with black lamp posts and a few trees.",
+   "notes": "North side: brown stone terrace, white windows, red brick chimneys. South side: sage-green painted house with railings (landmarks.js).",
    "inferred": true
   },
   "Church Street": {
@@ -263,13 +263,13 @@
   },
   "Abbey Street": {
    "mix": {
-    "hamstone": 0.65,
-    "ashlar": 0.1,
-    "stone": 0,
-    "render": 0.2,
-    "brick": 0.05
+    "hamstone": 0.88,
+    "ashlar": 0,
+    "stone": 0.04,
+    "render": 0.06,
+    "brick": 0.02
    },
-   "hamstone": "#b9965e",
+   "hamstone": "#ab8a5a",
    "render": [
     "#e8e2cc",
     "#d8d2c0",
@@ -288,7 +288,7 @@
    "form": "terrace",
    "storeys": 2,
    "boundary": "none",
-   "notes": "Two-storey hamstone and cream-render shops with slate roofs; wide paved area with black lamp posts and a few trees.",
+   "notes": "North side: two-storey rubble cottages, white casements, red brick chimneys. South side: the Fyrse Factory (landmarks.js).",
    "inferred": true
   },
   "East Street": {
@@ -321,13 +321,13 @@
   },
   "North Street": {
    "mix": {
-    "hamstone": 0.82,
+    "hamstone": 0.88,
     "ashlar": 0,
-    "stone": 0.08,
-    "render": 0.05,
-    "brick": 0.05
+    "stone": 0.04,
+    "render": 0.06,
+    "brick": 0.02
    },
-   "hamstone": "#b4905c",
+   "hamstone": "#a98a5e",
    "render": [
     "#e6e0cf",
     "#dcd6c6"
@@ -345,7 +345,7 @@
    "form": "terrace",
    "storeys": 2,
    "boundary": "none",
-   "notes": "Coursed hamstone rubble cottages right on the pavement, white casements, dark timber lintels, mossy roofs, red-brick chimneys.",
+   "notes": "West side: rough brown rubble cottages with white doors. East side: old factory with red brick arches and black windows (landmarks.js).",
    "inferred": true
   },
   "South Street": {
@@ -661,7 +661,7 @@
    },
    "form": "bungalow",
    "storeys": 1,
-   "boundary": "brickwall",
+   "boundary": "fence",
    "notes": "Red-brick and cream-render bungalows and houses, warm red-brown tiles, low brick garden walls, grass verge with conifers."
   },
   "Barn Crescent": {

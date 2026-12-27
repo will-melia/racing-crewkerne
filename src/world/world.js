@@ -103,7 +103,7 @@ export class World {
     if (best && bk < .2) { out.y = sy / sw + .02; out.surf = best.e.surf; out.road = best.e; return out; }
     const ty = this.terrainY(x, z);
     if (best && bk < 1.8 && hasPavement(best.e)) { out.y = Math.max(ty, best.y + .11); out.surf = 'pavement'; out.kerb = true; out.near = best.e; return out; }
-    out.y = best && bk < 1.6 ? best.y + (ty - best.y) * (bk / 1.6) : ty; const a = this.areaAt(x, z);
+    out.y = best && bk < 1.6 ? best.y + (ty - best.y) * (bk / 1.6) : ty; if (this.special && (out.surf = this.special(x, z))) return out; const a = this.areaAt(x, z);
     out.surf = a === 'crop' || a === 'wood' || a === 'allot' ? 'soil' : a === 'yard' ? 'dirt' : a === 'carpark' || a === 'paved' ? 'asphalt' : a === 'water' ? 'water' : 'grass'; return out;
   }
   heightAt(x, z) { return this.ground(x, z, undefined, this._g || (this._g = {})).y; }

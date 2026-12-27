@@ -31,7 +31,7 @@ export function roadsIn(w, x0, z0, x1, z1) { const s = new Set(), C = 32, h = w.
 
 const HEAD = `uniform sampler2D tGrass,tSoil,tGrassN; varying vec3 vWp;\n`;
 export function groundMaterial(map, cut) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: .96, metalness: 0 }); m.userData.perChunk = !cut;
+  const m = new THREE.MeshLambertMaterial({ map }); m.userData.perChunk = !cut;
   m.onBeforeCompile = s => {
     s.uniforms.tGrass = { value: tex('grass') }; s.uniforms.tSoil = { value: tex('soil') }; s.uniforms.tGrassN = { value: tex('grass', 'nor') }; if (cut) s.uniforms.uCut = cut;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -68,14 +68,14 @@ export class Terrain {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(gridIndex(n));
     const px = c.lod ? 256 : 1024, cv = new OffscreenCanvas(px, px); paintGround(cv.getContext('2d'), world, c.x0, c.z0, CHUNK, px); yield;
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
-    const m = new THREE.Mesh(g, groundMaterial(t)); m.receiveShadow = true; c.group.add(m);
+    const m = new THREE.Mesh(g, groundMaterial(t)); m.receiveShadow = true; m.renderOrder = 6; c.group.add(m); // drawn after the roads and houses that hide it
   }
   _far(scene, world) { // the whole map out to the horizon, coarse
     const S = 64, h = world.meta.half, n = 2 * h / S + 1, pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), v = [];
     for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const x = i * S - h, z = j * S - h; const wood = world.areaAt(x, z) === 'wood'; pos.set([x, world.baseHeight(x, z) + (wood ? 9 : 0), z], k * 3); uv.set([i / (n - 1), j / (n - 1)], k * 2); if (i && j) v.push(k - n - 1, k - 1, k - n, k - n, k - 1, k); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(v); g.computeVertexNormals();
     const px = 4096, cv = new OffscreenCanvas(px, px); paintGround(cv.getContext('2d'), world, -h, -h, 2 * h, px, true); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
-    this.cut = { value: new THREE.Vector3(0, 0, 0) }; const m = this.farMesh = new THREE.Mesh(g, groundMaterial(t, this.cut)); m.frustumCulled = false; scene.add(m);
+    this.cut = { value: new THREE.Vector3(0, 0, 0) }; const m = this.farMesh = new THREE.Mesh(g, groundMaterial(t, this.cut)); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
   }
   setCut(x, z, r) { this.cut.value.set(x, z, r); }
 }

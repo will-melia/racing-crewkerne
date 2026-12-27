@@ -4,10 +4,11 @@ import { World } from './world/world.js';
 import { Chunks } from './world/chunks.js';
 import { Terrain } from './world/terrain.js';
 import { Roads } from './world/roads.js';
+import { RoadPaint } from './world/roadpaint.js';
 import { Buildings } from './world/buildings.js';
 import { Nature } from './world/nature.js';
 import { Props } from './world/props.js';
-import { Bowdens } from './world/bowdens.js';
+import { Bowdens, groundAt } from './world/bowdens.js';
 import { Debris } from './world/breakables.js';
 import { wireDamage } from './car/damage.js';
 import { texturesReady } from './world/materials.js';
@@ -28,7 +29,8 @@ import { save } from './ui/save.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), S = save.d.settings;
 const IDLE = { steer: 0, throttle: 0, brake: 0, handbrake: false, nitro: false }, HOLD = { ...IDLE, handbrake: true };
-const HOME = { x: -318, z: 372, yaw: Math.PI + .28 };              // Barn Close
+const HOME = { x: -344, z: 646, yaw: 0 };                          // Barn Close, just short of number 49
+const YARD = { concrete: 'pavement', sand: 'dirt', gravel: 'gravel', dirt: 'dirt' };
 const VIEW = { low: { near: 130, far: 520 }, medium: { near: 180, far: 640 }, high: { near: 330, far: 900 } };
 
 let world, gfx, chunks, terrain, providers, finder, every, maps, cam, hud, menu, fx, model, car, race = null;
@@ -54,8 +56,8 @@ async function boot() {
   gfx = new Gfx($('c'), S.quality);
   const sky = gfx.setWeather(S.weather === 'auto' ? 'sunny' : S.weather);
   world = await World.load('./data/', p => menu.loading(.05 + p * .3, 'Laying out 739 km of real roads'));
-  await sky; await step(.38, 'Raising the hills');
-  terrain = new Terrain(gfx.scene, world); providers = [terrain, new Roads(world)];
+  world.special = (x, z) => YARD[groundAt(x, z)]; await sky; await step(.38, 'Raising the hills');
+  terrain = new Terrain(gfx.scene, world); providers = [terrain, new Roads(world), new RoadPaint(world)];
   await step(.45, 'Building Crewkerne in hamstone'); providers.push(new Buildings(gfx.scene, world, gfx));
   await step(.52, 'Planting the hedgerows'); providers.push(new Nature(gfx.scene, world, gfx));
   await step(.6, 'Putting up the signposts'); providers.push(new Bowdens(gfx.scene, world, gfx), props = new Props(gfx.scene, world, gfx)); debris = new Debris(gfx.scene, world);
@@ -63,7 +65,7 @@ async function boot() {
   finder = new RouteFinder(world); every = new EveryStreet(world, finder, save.d.every); maps = new MapPainter(world);
   cam = new ChaseCam(gfx.camera, world, chunks); fx = new Effects(gfx.scene, world, gfx);
   hud = new Hud(document.body, { world, maps, units: S.units, on: { pause, camera: () => cam.next(), reset: () => race?.resetPlayer() } }); hud.opts.notes = S.notes; hud.opts.sign = S.sign; hud.show(false);
-  await step(.66, 'Rolling out the car'); setCar(save.car()); place(HOME.x, HOME.z, HOME.yaw);
+  await step(.66, 'Rolling out the car'); setCar(save.car()); car.resetToRoad(HOME.x, HOME.z, HOME.yaw); place(car.pos.x, car.pos.z, car.yaw);
   await chunks.warm(HOME.x, HOME.z, p => menu.loading(.68 + p * .3, 'Dressing Barn Close')); await texturesReady();
   gfx.focus(car.pos); cam.snap(car); gfx.renderer.compile(gfx.scene, gfx.camera);
   menu.attach({ world, finder, every, maps, cars: CARS, liveries: LIVERIES, events: EVENTS });
@@ -116,9 +118,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 
 // ---- frame -------------------------------------------------------------------------------------------
 let last = 0, scale = 1, slow = 0, fast = 0, avg = 16.7; const ahead = { x: 0, z: 0 };
-function resolution(ms) { // hold the frame rate by easing the render resolution, never the scenery
+function resolution(ms) { // hold the frame rate by easing the render resolution a little; the picture must stay sharp
   avg += (ms - avg) * .05; slow = avg > 21 ? slow + 1 : 0; fast = avg < 14.5 ? fast + 1 : 0; const s0 = scale;
-  if (slow > 40) { scale = Math.max(.5, scale - .1); slow = 0; } else if (fast > 240) { scale = Math.min(1, scale + .1); fast = 0; }
+  if (slow > 40) { scale = Math.max(S.quality === 'high' ? .7 : .8, scale - .05); slow = 0; } else if (fast > 240) { scale = Math.min(1, scale + .05); fast = 0; }
   if (scale !== s0) { gfx.setScale(scale); avg = 17; }
 }
 function simulate(dt, inp) {
@@ -128,7 +130,7 @@ function simulate(dt, inp) {
 }
 let dirty = 0, dirtShown = -1;
 function menuCamera(dt) { // slow turntable; closer in the garage
-  orbit += dt * .16; const g = screen === 'garage', r = g ? 5.1 : 7.4, a = orbit + 2.5, p = car.pos, c = gfx.camera, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; c.position.set(x, Math.max(world.heightAt(x, z) + .7, p.y + (g ? 1.35 : 1.5)), z);
+  orbit += dt * .16; const g = screen === 'garage', L = model.dims?.length || 4.3, r = g ? L + 1.2 : L + 3.2, a = orbit + 2.5, p = car.pos, c = gfx.camera, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; c.position.set(x, Math.max(world.heightAt(x, z) + .7, p.y + (g ? 1.35 : 1.5)), z);
   c.lookAt(p.x, p.y + (g ? .35 : .9), p.z); const f = g ? 44 : 50; if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
 }
 function frame(dt, inp) {

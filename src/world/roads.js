@@ -10,7 +10,7 @@ const YELLOW = new Set(['Market Street', 'Market Square', 'South Street', 'East 
 const markOf = e => { if (e.surf !== 'asphalt') return 0; const big = rank(e) >= 4; let m = 0; if (big && !e.oneway && e.w >= 5.4) m = e.town || (e.mph && e.mph <= 40) ? 1 : 2; if (YELLOW.has(e.name) && e.parish) m += 4; return m; };
 
 function roadMaterial(loose) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const m = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tA: { value: tex(loose ? 'dirt' : 'asphalt') }, tN: { value: tex(loose ? 'gravel' : 'asphalt', 'nor') }, tG: { value: tex('grass') }, tR: { value: tex('gravel') } });
     s.vertexShader = 'attribute vec4 rd; attribute vec4 ri; varying vec4 vR; varying vec4 vI; varying vec3 vWp;\n' + s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz; vR=rd; vI=ri;');
