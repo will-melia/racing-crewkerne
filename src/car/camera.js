@@ -3,11 +3,11 @@ import { Vector3, Matrix4, Quaternion } from 'three';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sat = v => clamp(v, 0, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (k, dt) => 1 - Math.exp(-k * dt);
 const UP = new Vector3(0, 1, 0), M = new Matrix4(), Q = new Quaternion(), E = new Vector3(), T = new Vector3();
 const MODES = [ // d back, h up, look: metres ahead, lh: look height, fov, follow stiffness, slide: how far it swings to the direction of travel
-  { name: 'chase', d: 4.6, h: 1.55, look: 7, lh: .98, fov: 60, k: 7.5, slide: .5 }, { name: 'far', d: 7.4, h: 2.55, look: 7, lh: .9, fov: 56, k: 5.5, slide: .6 },
+  { name: 'chase', d: 5.6, h: 2.35, look: 7.5, lh: 1.1, fov: 62, k: 9, slide: .45 }, { name: 'far', d: 6.6, h: 3, look: 8, lh: 1.05, fov: 62, k: 8, slide: .5 },
   { name: 'bonnet', fixed: true, f: .5, h: 1.2, fov: 68, pitch: -.045 }, { name: 'bumper', fixed: true, f: 1.98, h: .6, fov: 72, pitch: -.005 }, { name: 'trackside', trackside: true }];
 
 export class ChaseCam {
-  constructor(camera, world, chunks) { Object.assign(this, { camera, world, chunks, i: 0, modes: MODES, t: 0, pos: new Vector3(), look: new Vector3(), yaw: 0, y: 0, room: 1, fov: 60, kick: 0, g: {}, tilt: 0, spot: null, acc: 0, slope: 0 }); }
+  constructor(camera, world, chunks) { Object.assign(this, { camera, world, chunks, i: 0, modes: MODES, t: 0, pos: new Vector3(), look: new Vector3(), yaw: 0, y: 0, room: 1, fov: 60, kick: 0, g: {}, tilt: 0, lead: 0, push: 0, spot: null, acc: 0, slope: 0 }); }
   get mode() { return MODES[this.i].name; }
   setMode(n) { const i = MODES.findIndex(m => m.name === n); if (i >= 0) { this.i = i; this._cut = true; } }
   next() { this.i = (this.i + 1) % MODES.length; this._cut = true; return this.mode; }
@@ -15,20 +15,21 @@ export class ChaseCam {
 
   update(dt, v, { lookBack = false } = {}) {
     const m = MODES[this.i], p = v.pos, cut = this._cut; this._cut = false; dt = Math.min(dt, .1); this.t += dt; if (cut) this.spot = null;
-    const sp = Math.hypot(v.vel.x, v.vel.z), k = sat(sp / 60), nit = v.nitroOn ? 1 : 0; if (v.impactId !== this._imp) { if (this._imp !== undefined) this.kick = Math.max(this.kick, v.impact); this._imp = v.impactId; } this.kick = Math.max(this.kick * Math.exp(-6 * dt), v.landing * .5);
+    const sp = Math.hypot(v.vel.x, v.vel.z), k = sat(sp / 60), nit = v.nitroOn ? 1 : 0; if (v.impactId !== this._imp) { if (this._imp !== undefined) this.kick = Math.max(this.kick, v.impact); this._imp = v.impactId; } this.kick = Math.max(this.kick * Math.exp(-6 * dt), v.landing * .4);
+    this.lead = cut ? 0 : lerp(this.lead, v.speed < 0 ? 0 : clamp(clamp(v.yawRate, -1.8, 1.8) * lerp(.15, .09, k), -.26, .26), ease(5, dt)); this.push = cut ? 0 : lerp(this.push, nit, ease(3.5, dt)); // looks into the turn, but stays calm for small corrections
     if (m.trackside) return this._trackside(dt, v, cut);
     if (m.fixed) {
       const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw); this.y = cut || Math.abs(this.y - p.y) > 1 ? p.y : this.y + v.vel.y * dt + (p.y - this.y - v.vel.y * dt) * ease(22, dt); const f = lookBack ? -(m.f + .6) : m.f, h = m.h + (lookBack ? .25 : 0), pt = v.pitch;
-      this.pos.set(p.x + sy * f, this.y + h + f * Math.sin(pt), p.z - cy * f); this.slope = cut ? pt : lerp(this.slope, pt, ease(14, dt)); const yw = lookBack ? v.yaw + Math.PI : v.yaw + v.slipAngle * .12 * sat(sp / 8), pp = (lookBack ? -1 : 1) * this.slope + m.pitch; this.tilt = lerp(this.tilt, v.roll * .7 * (lookBack ? -1 : 1), cut ? 1 : ease(12, dt));
+      this.pos.set(p.x + sy * f, this.y + h + f * Math.sin(pt), p.z - cy * f); this.slope = cut ? pt : lerp(this.slope, pt, ease(14, dt)); const yw = lookBack ? v.yaw + Math.PI : v.yaw + v.slipAngle * .12 * sat(sp / 8) + this.lead * .5, pp = (lookBack ? -1 : 1) * this.slope + m.pitch; this.tilt = lerp(this.tilt, v.roll * .7 * (lookBack ? -1 : 1), cut ? 1 : ease(12, dt));
       this.look.set(this.pos.x + Math.sin(yw) * Math.cos(pp) * 10, this.pos.y + Math.sin(pp) * 10, this.pos.z - Math.cos(yw) * Math.cos(pp) * 10); return this._place(dt, v, m.fov + 13 * k * k + nit * 8, .6, cut, -this.tilt);
     }
     // direction the car travels, blended with where it points: the tail hangs out on screen while sliding
-    const want = v.yaw + clamp(v.slipAngle, -1, 1) * m.slide * sat((sp - 3) / 6); if (cut) this.yaw = want; const dy = wrap(want - this.yaw); this.yaw += dy * ease(m.k * lerp(.75, 1.1, k) * (Math.abs(dy) > 1 ? 1.6 : 1), dt); // frame-rate independent
-    const jump = Math.abs(this.y - p.y) > 3; this.y = cut || jump ? p.y : this.y + v.vel.y * dt + (p.y - this.y - v.vel.y * dt) * ease(9, dt); const gp = Math.tan(clamp(v.airborne ? 0 : v.groundPitch, -.4, .4)); this.slope = cut ? gp : lerp(this.slope, gp, ease(5, dt)); this.acc = cut ? 0 : lerp(this.acc, clamp(v.ax, -11, 9), ease(3.5, dt));
-    const yw = this.yaw + (lookBack ? Math.PI : 0), sl = this.slope * (lookBack ? -1 : 1), sx = Math.sin(yw), cz = -Math.cos(yw), D = m.d + .35 * k + this.acc * .045 + nit * .35, H = m.h - .12 * k;
+    const want = v.yaw + clamp(v.slipAngle, -1, 1) * m.slide * sat((sp - 3) / 6); if (cut) this.yaw = want; this.yaw += v.yawRate * .7 * dt; const dy = wrap(want - this.yaw); this.yaw += dy * ease(m.k * (Math.abs(dy) > 1 ? 1.4 : 1), dt); // turns with the car, then settles: no lag at a junction
+    const jump = Math.abs(this.y - p.y) > 3; const climb = this.slope * v.speed * dt; this.y = cut || jump ? p.y : this.y + climb + (p.y - this.y - climb) * ease(5, dt); const gp = Math.tan(clamp(v.airborne ? 0 : v.groundPitch, -.4, .4)); this.slope = cut ? gp : lerp(this.slope, gp, ease(5, dt)); this.acc = cut ? 0 : lerp(this.acc, clamp(v.ax, -11, 9), ease(3.5, dt));
+    const yw = this.yaw + (lookBack ? Math.PI : 0), sl = this.slope * (lookBack ? -1 : 1), sx = Math.sin(yw), cz = -Math.cos(yw), D = m.d + .3 * k + this.acc * .04 + this.push * .7, H = m.h - .12 * k;
     const ox = p.x, oz = p.z, oy = this.y + 1.05, clear = this._clear(ox, oz, oy, ox - sx * D, oz - cz * D, this.y + H - sl * D * .75); this.room = cut ? clear : clear < this.room ? lerp(this.room, clear, ease(18, dt)) : lerp(this.room, clear, ease(2.5, dt)); const d = Math.max(D * this.room, 1.6), up = (1 - this.room) * 1.1;
-    this.pos.set(ox - sx * d, this.y + H + up - sl * d * .75, oz - cz * d); this.look.set(ox + sx * m.look, this.y + m.lh + sl * m.look * .8 - up * .4, oz + cz * m.look);
-    this.tilt = cut ? 0 : lerp(this.tilt, clamp(v.ay * .0022 + v.slipAngle * .02, -.035, .035), ease(4, dt)); this._place(dt, v, m.fov + 15 * k ** 1.5 + nit * 9, 1, cut, -this.tilt);
+    this.pos.set(ox - sx * d, this.y + H + up - sl * d * .75, oz - cz * d); const yl = yw + (lookBack ? 0 : this.lead); this.look.set(ox + Math.sin(yl) * m.look, this.y + m.lh + sl * m.look * .8 - up * .4, oz - Math.cos(yl) * m.look);
+    this.tilt = cut ? 0 : lerp(this.tilt, clamp(v.ay * .0022 + v.slipAngle * .02, -.035, .035), ease(4, dt)); this._place(dt, v, m.fov + 13 * k ** 1.5 + nit * 12, 1, cut, -this.tilt);
   }
 
   _place(dt, v, fov, shake, cut, roll = 0) {
@@ -41,7 +42,7 @@ export class ChaseCam {
   /** How much (0..1) of the line car -> camera is free of walls and hedges. */
   _clear(ax, az, ay, bx, bz, by) {
     if (!this.chunks) return 1; const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, seen = this._seen ||= new Set(); seen.clear(); let best = 1;
-    const test = o => { if (seen.has(o) || o.kind === 'prop') return; seen.add(o); let t; const rx = dx / L, rz = dz / L;
+    const test = o => { if (seen.has(o) || o.kind === 'prop' || o.kind === 'car') return; seen.add(o); let t; const rx = dx / L, rz = dz / L;
       if (o.t) { if (o.r < .2) return; const u = clamp((o.x - ax) * rx + (o.z - az) * rz, 0, L), q = Math.hypot(ax + rx * u - o.x, az + rz * u - o.z), R = o.r + .25; if (q > R || u < .5) return; t = u - Math.sqrt(R * R - q * q); }
       else { const ex = o.bx - o.ax, ez = o.bz - o.az, len = Math.hypot(ex, ez) || 1; const pad = o.kind === 'hedge' ? .75 : .35; // slab test: line against a wall of thickness 2 pad
         const nx = -ez / len, nz = ex / len, sa = (ax - o.ax) * nx + (az - o.az) * nz, sb = (bx - o.ax) * nx + (bz - o.az) * nz; if (Math.abs(sa) <= pad ? Math.abs(sb) <= Math.abs(sa) : sa * sb > 0 && Math.abs(sb) >= pad) return; const s = Math.sign(sa) || 1; if (s * (sa - sb) <= 1e-4) return;

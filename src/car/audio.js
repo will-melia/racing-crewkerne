@@ -40,6 +40,8 @@ export class Audio {
     this.intake = this._loop(this.pink, this._filt('bandpass', 900, .8, this.car));
     // turbo: a thin whistle, two partials
     this.whB = this._gain(0, this.car); this.wh = [1, 1.51].map((m, i) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 3000; o.connect(this._gain(i ? .3 : 1, this.whB)); o.start(); return { o, m }; });
+    // electric motor: a whine that climbs with speed
+    this.evB = this._gain(0, this._filt('lowpass', 3400, .5, this.car)); this.ev = [[1, .5], [2.01, .3], [3.98, .12]].map(([m, a]) => { const o = c.createOscillator(); o.type = 'triangle'; o.connect(this._gain(a, this.evB)); o.start(); return { o, m }; });
     // tyres and road. squeal = stick-slip saw through throat-like resonances
     const sq = this._seam(2.6, (d, sr) => { let ph = 0, f = 1, n1 = 0; for (let i = 0; i < d.length; i++) { n1 += (R() * 2 - 1 - n1) * .002; f = 1 + n1 * 1.1 + .02 * Math.sin(i / sr * 6.2832 * (5 / 2.6)); ph += 780 * f / sr; const x = ph % 1; d[i] = ((2 * x - 1) * .4 + Math.sin(ph * 6.2832 * 2.02) * .35 + (R() * 2 - 1) * .22) * (.75 + n1 * 5); } });
     this.sqF = this._filt('bandpass', 950, 1.6, this.car); this.sq = this._loop(sq, this.sqF); this.scrub = this._loop(this.pink, this._filt('bandpass', 620, .8, this.car));
@@ -74,8 +76,9 @@ export class Audio {
     const sp = Math.hypot(v.vel.x, v.vel.z), rpm = 800 + sat(v.rpm) * 6900, thr = v.throttle, load = S.load = lerp(S.load ?? 0, thr * (v.shift > 0 ? .25 : 1), 1 - Math.exp(-16 * dt));
     // engine: equal-power blend of the two nearest loops, re-pitched
     let i = 0; while (i < LAYERS.length - 2 && rpm > LAYERS[i + 1]) i++; const x = sat((Math.log(rpm) - Math.log(LAYERS[i])) / (Math.log(LAYERS[i + 1]) - Math.log(LAYERS[i]))); const wob = 1 + (rpm < 1300 ? Math.sin(this.t * 7.1) * .012 : 0); this.eng.forEach((e, k) => { set(e.g, k === i ? Math.cos(x * 1.5708) : k === i + 1 ? Math.sin(x * 1.5708) : 0, .02); set(e.r, clamp(rpm / LAYERS[k] * wob, .35, 2.4), .02); });
-    const r = v.rpm; set(this.eIn.gain, lerp(.45, 1.15, load), .03); set(this.eLP.frequency, lerp(480 + 900 * r, 2100 + 5200 * r, load), .04); set(this.eOut.gain, lerp(.2, .41, load) * lerp(.8, 1.1, r) * (v.shift > 0 ? .7 : 1), .02); set(this.intake.g, load * r * r * .16);
-    const b = v.boost * sat(r * 1.6); set(this.whB.gain, b * b * .013, .05); for (const w of this.wh) set(w.o.frequency, (1900 + 3100 * b + 800 * r) * w.m, .06);
+    const r = v.rpm; set(this.eIn.gain, lerp(.45, 1.15, load), .03); set(this.eLP.frequency, lerp(480 + 900 * r, 2100 + 5200 * r, load), .04); set(this.eOut.gain, lerp(.2, .41, load) * lerp(.8, 1.1, r) * (v.shift > 0 ? .7 : 1) * (v.electric ? 0 : 1), .02); set(this.intake.g, v.electric ? 0 : load * r * r * .16);
+    set(this.evB.gain, v.electric ? (.05 + .17 * load) * sat(sp / 2 + load) : 0, .05); if (v.electric) for (const w of this.ev) set(w.o.frequency, (95 + sp * 26 + 60 * load) * w.m, .04);
+    const b = v.boost * sat(r * 1.6); set(this.whB.gain, v.electric ? 0 : b * b * .013, .05); for (const w of this.wh) set(w.o.frequency, (1900 + 3100 * b + 800 * r) * w.m, .06);
     if (S.thr > .6 && thr < .3 && S.boost > .5) { this._blow(S.boost); S.boost = 0; } S.thr = thr > .6 ? thr : Math.max(thr, (S.thr || 0) - dt * 4); S.boost = Math.max(v.boost, (S.boost || 0) - dt * 2);
     if (v.gear !== S.gear) { if (S.gear !== undefined && v.gear > 0) { this._burst(this.white, 'bandpass', 1900, 700, 1.4, .13, .05); this._tone(150, 70, .14, .06); } S.gear = v.gear; } if (v.popId !== S.pop) { if (S.pop !== undefined) this._pop(rand(.45, .95)); S.pop = v.popId; }
     // tyres

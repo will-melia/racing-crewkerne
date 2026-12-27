@@ -13,15 +13,15 @@
 // While a race exists world.closed is a Set of the edge ids it uses (roads that should have no parked cars or traffic).
 // Events sent to on(type, data):
 //   count {n:3|2|1} · go · checkpoint {i,n,time,delta} · lap {lap,laps,time,best} · finallap · finish <results> · wrongway <bool> · offroute {left} | null · reset · position {pos,of,up}
-//   drift {points,mult} · driftlost · note <pace note> · caught · catching <0..1> · hit {k} (straw bales, gantries, rivals)
+//   drift {points,mult} · driftlost · note <pace note> · caught · catching <0..1> · hit {k} (straw bales, gantries, rivals) · wrecked {rival, points} (rammed out of the race for a few seconds; points go on the drift score)
 // results: { event, type, place, of, time, best, laps, splits, medal: 'gold'|'silver'|'bronze'|'', reward, drift, table:[{name,time,you,gap}], newBest }
 //
 //   const roam = new Roam({ world, player, every, mode: 'free' | 'every', on });   roam.update(dt, { t }) · roam.hud · roam.resetPlayer()
 // Events: street {name, done, total, part} · part2 · alldone · reset
 import { Vector3 } from 'three';
-import { speedProfile } from './routes.js';
-import { makeField } from './ai.js';
+import { makeField, pace } from './ai.js';
 import { RaceScenery } from './scenery.js';
+import { wireDamage } from '../car/damage.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PAY = { gold: 1, silver: .6, bronze: .35, '': .1 };
 const HUD = () => ({ mode: 'race', title: '', time: 0, lapTime: 0, lap: 1, laps: 1, best: 0, last: 0, pos: 0, of: 0, progress: 0, drift: 0, live: 0, mult: 1, remain: 0, cp: 0, cps: 0, note: null, wrong: false, off: 0, route: null, s: 0, checkpoints: [], rivals: [], guide: null, target: null, count: null, gap: null, limit: 0, held: false });
@@ -30,11 +30,11 @@ export class Race {
   constructor({ world, scene, event, route, player, cars = [{ id: '', spec: {} }], makeCar = null, best = null, difficulty = 1, crowd = 1, on = () => {}, seed = Date.now() % 97 }) {
     Object.assign(this, { world, scene, event, route, player, best, on, state: 'intro', t: 0, clock: 0, lap: 1, laps: route.closed ? event.laps || 1 : 1, lapT0: 0, lapTimes: [], splits: [], cp: 0, passed: 0, drift: 0, _off: 0, _wrong: 0, _lost: 0, _live: 0, caught: 0, catchT: 0, intro: 7 });
     world.closed = new Set(route.pts.map(q => q.edge.id)); // roads closed for the race: scenery with parked cars may want to know
-    this.cps = route.checkpoints(event.type === 'drift' ? 700 : 620); this.goal = event.type === 'chase' ? 0 : event.cars || 0; const profile = this.profile = speedProfile(route);
+    this.cps = route.checkpoints(event.type === 'drift' ? 700 : 620); this.goal = event.type === 'chase' ? 0 : event.cars || 0; const profile = this.profile = pace(route); player.repair?.();
     this.scenery = scene ? new RaceScenery({ scene, world, route, checkpoints: this.cps, event, crowd }) : null;
     this.rivals = makeField({ world, route, profile, count: event.cars || 0, cars, difficulty: event.type === 'chase' ? .93 * difficulty : difficulty, seed });
     const S = route.startS, wide = route.at(S).hw >= 2.6, slot = i => ({ d: S - 5 - i * (wide ? 6.5 : 8), lat: wide ? (i & 1 ? 1 : -1) * Math.min(1.35, route.at(S - 5 - i * 6.5).hw - 1.15) : 0 });
-    this.rivals.forEach((r, i) => { const g = event.type === 'chase' ? { d: S + 55, lat: 0 } : slot(i); r.place(g.d, g.lat); r.stopGap = i * 7; if (makeCar && scene) { r.model = makeCar(r.id, r.livery, r); if (r.model) { scene.add(r.model.group); r.apply(r.model); } } });
+    this.rivals.forEach((r, i) => { const g = event.type === 'chase' ? { d: S + 55, lat: 0 } : slot(i); r.place(g.d, g.lat); r.stopGap = i * 7; if (makeCar && scene) { r.model = makeCar(r.id, r.livery, r); if (r.model) { scene.add(r.model.group); r.apply(r.model); wireDamage(r, () => r.model); } } });
     const g = slot(event.type === 'chase' ? 0 : this.rivals.length); this.me = { d: g.d, lat: g.lat, v: 0, me: true }; this.place(g.d, g.lat); this.cars = [...this.rivals, this.me]; this.total = route.raceLen * this.laps; this._cam = { look: new Vector3() }; this._p = {}; this._l = {};
     const D = event.type === 'drift', T = event.targets || {}; this.driftGoal = D ? T.gold : Math.round(this.total / 1000 * 900 / 100) * 100; this.hud = Object.assign(HUD(), { mode: event.type, title: event.name, laps: this.laps, of: event.type === 'chase' ? 0 : this.rivals.length + 1, pos: this.rivals.length + 1, best: best?.lap || (route.closed ? 0 : best?.time) || 0, remain: this.driftGoal, cps: this.cps.length, route, checkpoints: this.cps, rivals: this.rivals, target: D ? null : { gold: T.gold, silver: T.silver, bronze: T.bronze } }); this._rank();
   }
@@ -48,7 +48,7 @@ export class Race {
     else if (this.state === 'count') { const a = Math.ceil(this.cd - .4); this.cd -= dt; const b = Math.ceil(this.cd - .4); if (b !== a && b > 0) { h.count = b; this.on('count', { n: b }); } if (h.count === null && b > 0) { h.count = b; this.on('count', { n: b }); } if (this.cd <= .4) { this.state = 'racing'; h.count = 0; this.clock = this.lapT0 = 0; this.on('go'); } }
     else if (this.state === 'racing') { this.clock += dt; if (this.clock > 1.2) h.count = null; }
     this._progress(dt); const go = !this.hold; this.me.v = Math.max(0, p.speed);
-    for (const r of this.rivals) { r.update(dt, { go, cars: this.cars, player: this.me, focus }); if (Math.abs(r.pos.x - p.pos.x) + Math.abs(r.pos.z - p.pos.z) < 14 && p.collideWith) { const k = p.collideWith(r); if (k > 0) { r.takeHit(); if (k > .06) this.on('hit', { k, rival: r }); } }
+    for (const r of this.rivals) { r.update(dt, { go, cars: this.cars, player: this.me, focus }); if (Math.abs(r.pos.x - p.pos.x) + Math.abs(r.pos.z - p.pos.z) < 14 && p.collideWith) { const k = p.collideWith(r); if (k > 0) { r.takeHit(); if (k > .06) this.on('hit', { k, rival: r }); if (r.damage >= 1 && r.wreck()) { this.drift += 500; p.nitro = Math.min(1, p.nitro + .35); this.on('wrecked', { rival: r, points: 500 }); } } }
       if (!r.finished && r.d - R.startS >= this.total) { r.finished = this.state === 'finished' ? this.clockAll() : this.clock; } if (r.model) { r.apply(r.model); const b = r.brake > .15; if (b !== r._bl) { r._bl = b; r.model.setLights?.({ brake: b }); } } }
     if (this.scenery) { const k = this.scenery.collide(p); if (k > .04) this.on('hit', { k }); this.scenery.update(t, dt, focus); }
     if (this.state === 'racing') { this._drift(); this._rules(dt); this._rank(); if (this.event.type === 'chase') this._chase(dt); } else if (this.state === 'finished') this.after += dt;
@@ -81,7 +81,7 @@ export class Race {
   /** Vehicle keeps the live drift; here it is banked, or lost when it ends against a wall. */
   _drift() { const p = this.player, h = this.hud; if (p.drifting) { if (this._live === 0) this._imp = p.impactId; if (p.impactId !== this._imp && p.impact > .3) this._bad = true; this._live = this._bad ? 0 : p.driftScore; h.live = Math.round(this._live); h.mult = p.driftMult; if (!this.onRoute) h.live = this._live = 0; }
     else { if (this._bad) this.on('driftlost'); else if (this._live > 60) { this.drift += Math.round(this._live); this.on('drift', { points: Math.round(this._live), mult: h.mult }); } this._bad = false; this._live = h.live = 0; h.mult = 1; } }
-  _chase(dt) { const r = this.rivals[0], m = this.me, gap = r.d - m.d, close = gap < 11 && gap > -8; this.catchT = clamp(this.catchT + (close ? dt : -dt * .5), 0, 2.5); const q = this.catchT / 2.5; if (close) this.on('catching', q); this.hud.gap = { name: r.name, m: Math.round(gap), hold: q }; r.skill = clamp(gap > 220 ? .72 : gap > 110 ? .82 : gap > 45 ? .89 : .93, 0, 1); if (q >= 1 && !this.caught) { this.caught = this.clock; this.on('caught'); this.finish(); } else if (r.finished || r.d > this.route.finishS) this.finish(); }
+  _chase(dt) { const r = this.rivals[0], m = this.me, gap = r.d - m.d, close = gap < 11 && gap > -8; this.catchT = clamp(this.catchT + (close ? dt : -dt * .5), 0, 2.5); const q = this.catchT / 2.5; if (close) this.on('catching', q); this.hud.gap = { name: r.name, m: Math.round(gap), hold: q }; r.skill = gap > 220 ? .72 : gap > 110 ? .8 : gap > 45 ? .87 : gap > 20 ? .91 : .95; if (q >= 1 && !this.caught) { this.caught = this.clock; this.on('caught'); this.finish(); } else if (r.finished || r.d > this.route.finishS) this.finish(); }
 
   finish() {
     if (this.state === 'finished') return; const E = this.event, T = E.targets || {}, h = this.hud; if (this._live > 60) this.drift += this._live; this.state = 'finished'; this.after = 0; h.note = null; h.wrong = false; const time = this.clock; let place = 0, medal = '';
@@ -105,7 +105,7 @@ export class Race {
 
 /** Free Drive and Every Street: no clock, no rivals, just the map. */
 export class Roam {
-  constructor({ world, player, every = null, mode = 'free', on = () => {} }) { Object.assign(this, { world, player, every: mode === 'every' ? every : null, mode, on, state: 'racing', hold: false, t: 0, rivals: [], drift: 0, _live: 0, _g: 0, _n: 0 }); this.hud = Object.assign(HUD(), { mode, title: mode === 'every' ? 'Every Street' : 'Free Drive', every: this.every }); if (this.every) this._part = this.every.part; this._look(true); }
+  constructor({ world, player, every = null, mode = 'free', on = () => {} }) { Object.assign(this, { world, player, every: mode === 'every' ? every : null, mode, on, state: 'racing', hold: false, t: 0, rivals: [], drift: 0, _live: 0, _g: 0, _n: 0 }); player.repair?.(); this.hud = Object.assign(HUD(), { mode, title: mode === 'every' ? 'Every Street' : 'Free Drive', every: this.every }); if (this.every) this._part = this.every.part; this._look(true); }
   update(dt) {
     dt = Math.min(dt, .1); this.t += dt; const p = this.player, h = this.hud; h.time = this.t; Race.prototype._drift.call(this); h.drift = Math.round(this.drift);
     if (!this.every) return; for (const s of this.every.update(p.pos.x, p.pos.z)) { const c = this.every.count(s.part); this.on('street', { name: s.name, done: c.done, total: c.total, part: s.part }); if (c.done === c.total) this.on(s.part === 1 ? 'part2' : 'alldone'); this._g = this._n = 0; }

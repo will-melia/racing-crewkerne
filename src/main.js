@@ -97,7 +97,7 @@ const startRace = ev => ev.type === 'everystreet' ? startRoam('every') : go(asyn
 }, ev.name);
 const startRoam = (mode, at) => go(async () => {
   await weather('sunny'); setCar(save.car()); if (at) { car.reset(at.x, at.z, 0); car.resetToRoad(at.x, at.z); } else if (mode === 'every' || !race) car.resetToRoad(car.pos.x, car.pos.z);
-  race = new Roam({ world, player: car, every, mode, on: raceEvent });
+  race = new Roam({ world, player: car, every, mode, on: raceEvent }); car.endlessNitro = true;
 }, mode === 'every' ? 'Every street in Crewkerne' : 'Free drive');
 
 function raceEvent(type, d) {
