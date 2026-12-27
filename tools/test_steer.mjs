@@ -2,7 +2,8 @@
 import fs from 'fs'; import { World } from '../src/world/world.js'; import { RouteFinder, EVENTS, speedProfile } from '../src/race/routes.js'; import { Vehicle } from '../src/car/physics.js';
 globalThis.matchMedia ||= () => ({ matches: false }); globalThis.document ||= { addEventListener() {} }; const { Input } = await import('../src/car/input.js');
 const js = n => JSON.parse(fs.readFileSync(new URL(`../public/data/${n}.json`, import.meta.url))), w = new World(); w.meta = js('meta'); w.style = {}; w._roads(js('roads')); const f = new RouteFinder(w);
-w.terrainY = () => 0; w.areaAt = () => ''; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), CAR = { power: 380, weight: 1230, grip: 85, topSpeed: 140, accel: 95, handling: 85, drive: 'AWD' };
+let lastY = 0; w.terrainY = (x, z) => { let b = null; for (const r of w.roadsNear(x, z)) if (!b || r.d < b.d) b = r; return b ? lastY = b.y - .05 : lastY; }; // verges level with the road
+ w.areaAt = () => ''; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), CAR = { power: 380, weight: 1230, grip: 85, topSpeed: 140, accel: 95, handling: 85, drive: 'AWD' };
 let bad = 0; for (const ev of EVENTS) {
   if (!ev.waypoints || process.argv[2] && !ev.name.includes(process.argv[2])) continue; const r = f.event(ev), prof = speedProfile(r, { grip: .95, power: 260 }), v = new Vehicle(w, null, CAR), i = new Input({ addEventListener() {} }), p0 = r.at(r.startS || 0), lag = []; v.reset(p0.x, p0.z, p0.yaw, p0.y + .5);
   let s = r.startS || 0, off = 0, t = 0, dist = 0, flips = 0, last = '', worst = 0, sum = 0, n = 0, resets = 0, still = 0; const end = Math.min(r.raceLen - 40, 6000), look = {}, here = {};

@@ -1,5 +1,5 @@
 // Arcade handling in the manner of the big street-chase games. Steering asks for a bend in the road ahead: the nose turns at that rate at once and the course follows the nose.
-// A slide is one signed angle (`phi`, how far the nose points inside the course). Only the handbrake (or power on a loose road) opens it, it stays small, and when it is let go the tyres bite:
+// A slide is one signed angle (`phi`, how far the nose points inside the course). Only the handbrake opens it, it stays small, and when it is let go the tyres bite:
 // the course swings to where the nose points, not the nose back to the course. The body rides on three springs (heave, pitch, roll) over a
 // smoothed ground and only lets go of it over a real crest at speed. Auto gearbox, nitro, walls, fences, other cars. Fixed 120 Hz, drawn interpolated.
 // Body frame: +lx forward, +ly right. yaw 0 = north (-z), clockwise. pitch > 0 nose up, roll > 0 right side down. steer > 0 right.
@@ -46,7 +46,7 @@ export class Vehicle {
     const s = this.s, w = this.world; const y = w.ground(x, z, yHint, this._g).y; Object.assign(s, { x, y, z, yaw, p: 0, r: 0, vx: 0, vy: 0, vz: 0, w: 0, vp: 0, vr: 0 });
     const sy = Math.sin(yaw), cy = Math.cos(yaw); let f = 0, b = 0, l = 0, r = 0; for (const q of this.wheels) { q.g = w.ground(x + sy * q.lx + cy * q.ly, z - cy * q.lx + sy * q.ly, y + .5, this._g).y; q.gv = q.omega = q.slip = 0; if (q.lx > 0) f += q.g / 2; else b += q.g / 2; if (q.ly > 0) r += q.g / 2; else l += q.g / 2; }
     s.y = (f + b) / 2; s.p = (f - b) / (2 * this.T.a); s.r = (l - r) / (2 * this.T.t); this.o = { ...s }; this.ok = { ...s }; this.acc = 0;
-    Object.assign(this, { gear: 1, shift: 0, boost: 0, rpm: .12, steer: 0, steerAngle: 0, impact: 0, landing: 0, airTime: 0, airborne: false, drifting: false, driftScore: 0, driftTime: 0, stuck: 0, throttle: 0, brake: 0, _di: 0, ax: 0, ay: 0, _phi: 0, _dphi: 0, _dr: 0, _dt: 9, _use: 0, _jam: 0, _loose: 0, _cool: 0, _gm: s.y, _gv: 0 }); this._trail.length = 0; this.contact.t = 9; this._out(1, 1e-3); return this;
+    Object.assign(this, { gear: 1, shift: 0, boost: 0, rpm: .12, steer: 0, steerAngle: 0, impact: 0, landing: 0, airTime: 0, airborne: false, drifting: false, driftScore: 0, driftTime: 0, stuck: 0, throttle: 0, brake: 0, _di: 0, ax: 0, ay: 0, _phi: 0, _dphi: 0, _dr: 0, _dt: 9, _use: 0, _al: 0, _jam: 0, _loose: 0, _cool: 0, _gm: s.y, _gv: 0 }); this._trail.length = 0; this.contact.t = 9; this._out(1, 1e-3); return this;
   }
   repair() { this.damage = 0; }
   /** Puts the car on the nearest road, on the left, facing along it (keeps rough heading). */
@@ -75,14 +75,14 @@ export class Vehicle {
       const pr = q.g + q.gv * h, e = gy - pr; if (Math.abs(e) > .6) { q.g = gy; q.gv = 0; } else { q.g = pr + e * .4; q.gv += e * .07 / h; } // tracks slopes without lag, rounds off kerbs
       q.x = x; q.z = z; q.contact = q.g - (s.y + q.lx * s.p - q.ly * s.r) > -DROOP; if (q.contact) nC++; gm += q.g / 4; mu += S.mu / 4; loose += S.loose / 4; rollF += S.roll / 4; dragF += S.drag / 4; }
     const c = sat(nC / 2), sF = clamp((W[0].g + W[1].g - W[2].g - W[3].g) / (4 * a), -.9, .9), sR = clamp((W[1].g + W[3].g - W[0].g - W[2].g) / (4 * t), -.9, .9);
-    // ---- slide. Starts: the handbrake, or power on a loose road. Holds, smaller: wheel well into it and throttle. Lets go: anything else.
-    const yank = hb && k > .2, power = loose > .6 && thr > .7 && k > .8 && v > 11; this._dt += h;
-    if (u > 6 && c && (yank || power && !this._dr) && (!this._dr || st * this._dr < 0)) { this._dr = Math.sign(st); this._dt = 0; }
+    // ---- slide. Starts: the handbrake. Holds, smaller: wheel well into it and throttle. Lets go: anything else.
+    const yank = hb && k > .2; this._dt += h;
+    if (u > 6 && c && yank && (!this._dr || st * this._dr < 0)) { this._dr = Math.sign(st); this._dt = 0; }
     const keep = this._dr && st * this._dr > .07 && u > 6 && c && (hb || thr > .5 && k > .6 && brk < .1), tail = T.split === 1 ? .8 : T.split === 0 ? 1.15 : 1, deep = keep ? this._dr * (hb ? lerp(.34, .44, loose) : lerp(.2, .27, loose)) * tail * (.4 + .6 * k) : 0;
     const phi = this._phi, bite = LAT * mu * T.grip * G, shut = Math.abs(deep) < Math.abs(phi), swing = shut ? Math.min(3, bite / Math.max(v, 1)) : 1.7, dphi = clamp((deep - phi) * (shut ? 12 : 7), -swing, swing); this._phi = phi + dphi * h; if (!keep && Math.abs(phi) < .05) this._dr = 0;
     // ---- steering: yaw rate for the bend asked for, plus whatever opens or closes the drift. In a drift the wheel tightens or widens the bend.
-    const side = Math.sign(phi), inn = st * side, ask = lerp(st, side * (inn > 0 ? .3 + .7 * inn : .3 + .3 * inn), sat(Math.abs(phi) * 4)), path = ask * bend(T, v, mu) * (hb && u > 1 ? 1.35 : 1) * (u < 0 ? -v : v), dazed = 1 - .8 * sat(this.impact * 2 - .8);
-    const kr = lerp(20, 11, sat(v / 55)) * lerp(.92, 1.08, T.hd) * c * dazed; this._dphi += (dphi - this._dphi) * kr * h; s.w += (path + dphi * (shut ? .12 : 1) - s.w) * kr * h; this.steer += (st - this.steer) * 14 * h;
+    const side = Math.sign(phi), inn = st * side, ask = lerp(st, side * (inn > 0 ? .3 + .7 * inn : .3 + .3 * inn), sat(Math.abs(phi) * 4)), path = ask * bend(T, v, mu) * (hb && u > 1 ? 1.35 : 1) * (u < 0 ? -v : v) + this._along(h, k, v, u, hb, c), dazed = 1 - .8 * sat(this.impact * 2 - .8);
+    const kr = lerp(20, 11, sat(v / 55)) * lerp(.92, 1.08, T.hd) * (u > 2 ? Math.max(c, .5) : c) * dazed; this._dphi += (dphi - this._dphi) * kr * h; s.w += (path + dphi * (shut ? .12 : 1) - s.w) * kr * h; this.steer += (st - this.steer) * 14 * h;
     this.steerAngle += (clamp(Math.atan(ask * bend(T, v, mu) * 2 * a) + st * .07 - phi * .9, -.6, .6) - this.steerAngle) * 18 * h;
     // ---- engine and gearbox ---------------------------------------------------------------------------
     const vt = T.vmax, nit = I.nitro && this.nitro > .01 && thr > .2 && this.gear > 0 && !(this._nLock && this.nitro < .12); this._nLock = !nit && this.nitro < .12 || this.nitro <= .01; this.nitroOn = nit; if (this.endlessNitro) this.nitro = 1; else if (nit) this.nitro = Math.max(0, this.nitro - h / (3.6 * (this.spec?.nitro || 1)));
@@ -116,6 +116,12 @@ export class Vehicle {
     const dn = nC && Math.abs(phi) > .15 && u > 6; this._di = dn ? .35 : Math.max(0, (this._di || 0) - h); this.drifting = this._di > 0 && u > 5;
     if (this.drifting) { this.driftTime += h; this.driftMult = Math.min(5, 1 + Math.floor(this.driftTime / 1.5) * .5); if (dn) this.driftScore += Math.min(1, Math.abs(phi) / .36) * v * h * 6 * this.driftMult; } else if (this.driftTime > 0) { this.lastDrift = this.driftTime > .5 ? Math.round(this.driftScore) : 0; this.driftTotal += this.lastDrift; this.driftScore = this.driftTime = 0; this.driftMult = 1; }
     if (!nit) this.nitro = Math.min(1, this.nitro + h * (dn ? .16 : !nC ? .15 : .012 * sat(v / 20) + .05 * sm(.75, .92, v / vt))); this.stuck = thr > .4 && v < .8 ? this.stuck + h : 0;
+  }
+  /** Hands off the wheel: the car settles in line with the road it is on, and follows a gentle curve. Any steering, handbrake or a real angle to the road switches it off. Returns a yaw rate. */
+  _along(h, k, v, u, hb, c) {
+    let want = 0; if (k < .04 && u > 7 && !hb && c && this.world.roadsNear) { const s = this.s; let b = null; for (const q of this.world.roadsNear(s.x + s.vx * .25, s.z + s.vz * .25)) if (!b || q.d - q.e.hw < b.d - b.e.hw) b = q;
+      if (b && b.d < b.e.hw + .5) { const e = b.e, i = b.i; let a = Math.atan2(e.x[i + 1] - e.x[i], e.z[i] - e.z[i + 1]) - s.yaw; a = wrap(a); if (Math.abs(a) > 1.57) a = wrap(a + Math.PI); if (Math.abs(a) < .24) want = clamp(a * 1.7, -.2, .2) * sm(7, 13, v); } }
+    return this._al = (this._al || 0) + (want - (this._al || 0)) * (want ? 5 : 25) * h;
   }
   _rnd() { this._seed = (this._seed * 16807) % 2147483647; return this._seed / 2147483647; }
 

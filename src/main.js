@@ -149,5 +149,5 @@ function loop(now) {
   frame(Math.min(.05, ms / 1000), menu.visible ? IDLE : input.get(Math.min(.05, ms / 1000)));
 }
 // Handles for automated tests (tools/play.mjs).
-window.game = { get world() { return world; }, get gfx() { return gfx; }, get chunks() { return chunks; }, get car() { return car; }, get race() { return race; }, get scale() { return scale; }, get avg() { return avg; }, get cam() { return cam; }, EVENTS, startRace, startRoam, toMenu, menu, frame, save, input, get finder() { return finder; }, get every() { return every; } };
+window.game = { THREE, get world() { return world; }, get gfx() { return gfx; }, get chunks() { return chunks; }, get car() { return car; }, get race() { return race; }, get scale() { return scale; }, get avg() { return avg; }, get cam() { return cam; }, EVENTS, startRace, startRoam, toMenu, menu, frame, save, input, get finder() { return finder; }, get every() { return every; } };
 boot().catch(e => { console.error(e); menu.loading(0, 'Something went wrong while loading: ' + e.message); });
