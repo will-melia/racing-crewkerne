@@ -27,7 +27,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 { const C = THREE.ShaderChunk, a = '\t\t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;\n\t\t\t\tvec2 radius = shadowRadius * texelSize;', i = C.shadowmap_pars_fragment.indexOf('float getShadow( sampler2DShadow'), j = C.shadowmap_pars_fragment.indexOf(a, i), k = C.shadowmap_pars_fragment.indexOf(') * 0.2;', j);
   if (i > 0 && j > i && k > j) C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.slice(0, j) + '#ifdef TONE_MAPPING\nshadow = texture( shadowMap, shadowCoord.xyz );\n#else\n' + C.shadowmap_pars_fragment.slice(j, k + 8) + '\n#endif\n' + C.shadowmap_pars_fragment.slice(k + 8); else console.warn('shadow shader changed: using the slower one'); }
 const Grade = { uniforms: { tDiffuse: { value: null }, uBoost: { value: 0 }, uTime: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uBoost,uTime; varying vec2 vUv; void main(){ vec2 d=vUv-vec2(.5,.45); float r=dot(d,d); vec3 c=vec3(0.); float k=uBoost*.05*r*4.; for(int i=0;i<6;i++) c+=texture2D(tDiffuse,vUv-d*k*float(i)/6.).rgb; c/=6.;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uBoost,uTime; varying vec2 vUv; void main(){ vec2 d=vUv-vec2(.5,.45); float r=dot(d,d); vec3 c=vec3(0.); float k=uBoost*.025*r; for(int i=0;i<6;i++) c+=texture2D(tDiffuse,vUv-d*k*float(i)/6.).rgb; c/=6.;
     c*=1.-.25*r; float g=fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(c+(g-.5)*.004,1.); }` };
 /** The haze colour as the eye gets to see it (materials mix fog in after their own tone mapping when they draw to the screen). */
 function seen(hex, exposure) {
@@ -45,7 +45,7 @@ class Sharp {
     this.quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform sampler2D tD; uniform vec2 uE; uniform float uBoost; varying vec2 vUv;
       void main(){ vec3 c=texture2D(tD,vUv).rgb,a=texture2D(tD,vUv+vec2(uE.x,0.)).rgb,b=texture2D(tD,vUv-vec2(uE.x,0.)).rgb,d=texture2D(tD,vUv+vec2(0.,uE.y)).rgb,e=texture2D(tD,vUv-vec2(0.,uE.y)).rgb;
         vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e))),k=sqrt(clamp(min(lo,1.-hi)/max(hi,vec3(.02)),0.,1.))*-.17; c=clamp((c+(a+b+d+e)*k)/(1.+4.*k),lo-.03,hi+.03);
-        if(uBoost>.01){ vec2 q=vUv-vec2(.5,.45); float r=dot(q,q); vec3 s=c; for(int i=1;i<4;i++) s+=texture2D(tD,vUv-q*uBoost*r*.2*float(i)/3.).rgb; c=s/4.; } gl_FragColor=vec4(c,1.); }` }));
+        if(uBoost>.01){ vec2 q=vUv-vec2(.5,.45); float r=dot(q,q); vec3 s=c; for(int i=1;i<4;i++) s+=texture2D(tD,vUv-q*uBoost*r*.025*float(i)/3.).rgb; c=s/4.; } gl_FragColor=vec4(c,1.); }` }));
   }
   setSize(w, h) { this.rt.setSize(w, h); this.u.uE.value.set(1 / w, 1 / h); }
   render(r, scene, camera, boost) { r.setRenderTarget(this.rt); r.clear(); r.render(scene, camera); this.u.uBoost.value = boost; r.setRenderTarget(null); this.quad.render(r); }
