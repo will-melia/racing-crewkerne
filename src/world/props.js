@@ -1,13 +1,16 @@
 // British street furniture, signs, parked cars and farm animals. Everything static in a chunk is stamped into one
 // vertex-coloured mesh + one sign mesh (own canvas atlas) + one wire mesh; knocked props are cut out and tumble.
+// A parked car that is hit leaves the static set and slides away as a body in this.loose, which car/physics.js can push about (collideWith).
 import * as THREE from 'three';
 import { CHUNK, key, rnd, inside, hasPavement } from './world.js';
+import { Debris } from './breakables.js';
+import { HORSES, OPENINGS } from './bowdens.js';
 
 const PAVE = 1.75, TAU = Math.PI * 2;
 const RANK = { trunk: 7, primary: 6, secondary: 5, tertiary: 4, unclassified: 3, residential: 3 };
 const rank = e => RANK[e.cls] || (e.cls === 'track' ? 0 : 1);
 const mphOf = e => e.mph || (e.town ? 30 : 60);
-const carLoaders = import.meta.glob('../car/models.js');
+const carLoaders = import.meta.glob(['../car/models.js', '../car/dents.js']);
 const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
 
 // ---- prototypes: lists of coloured primitives, flattened once ------------------------------------
@@ -29,12 +32,18 @@ function proto(name, make) {
 const GALV = '#8b9296', WOOD = '#6b5640', RED = '#a80f14', BLACK = '#17181a', WHITE = '#e8e8e2';
 
 const lamp = () => proto('lamp', ({ box, cyl }) => { cyl(GALV, .06, .1, 6, 0, 3, 0); cyl(GALV, .12, .13, .9, 0, .45, 0); box(GALV, .07, .07, .9, 0, 5.98, .4, -.08); box('#4a5054', .28, .12, .55, 0, 6.02, 1.05); box('#dfe6e2', .2, .02, .4, 0, 5.95, 1.05); });
+const oldLamp = () => proto('oldlamp', ({ box, cyl, ball }) => { cyl(BLACK, .05, .075, 4.4, 0, 2.2, 0, 8); cyl(BLACK, .12, .16, .7, 0, .35, 0, 8); cyl(BLACK, .1, .06, .12, 0, 4.42, 0, 8); box(BLACK, .7, .035, .035, 0, 3.9, 0); cyl('#e6e2cf', .2, .12, .46, 0, 4.72, 0, 6); cyl(BLACK, .03, .25, .2, 0, 5.05, 0, 6); ball(BLACK, .05, .07, .05, 0, 5.18, 0, 0); });
+const signal = () => proto('signal', ({ box, cyl }) => { cyl('#3b4043', .055, .055, 2.5, 0, 1.25, 0, 8); box(BLACK, .28, .86, .16, 0, 2.75, .02); ['#d01c14', '#5e4712', '#123f1c'].forEach((c, i) => cyl(c, .085, .085, .03, 0, 3 - i * .26, .11, 12, Math.PI / 2)); box('#d8b52a', .13, .2, .1, 0, 1.05, .08); box(WHITE, .34, .92, .012, 0, 2.75, -.07); });
+const keepLeft = () => proto('keepleft', ({ box, cyl }) => { box('#8f8b82', .7, .1, .7, 0, .05, 0); box('#e9e7de', .34, .95, .3, 0, .58, 0); for (const z of [-.16, .16]) { cyl('#1c4f9c', .15, .15, .012, 0, .76, z, 16, Math.PI / 2); box('#fff', .045, .17, .02, .01, .77, z, 0, 0, z > 0 ? .75 : -.75); } box('#e0b020', .35, .13, .31, 0, .2, 0); });
+const bed = () => proto('bed', ({ box, ball }) => { for (const z of [-1.5, 1.5]) box('#a9977a', 5.6, .32, .22, 0, .16, z); for (const x of [-2.7, 2.7]) box('#a9977a', .22, .32, 3, x, .16, 0); box('#3c2f22', 5.2, .22, 2.8, 0, .12, 0);
+  for (let i = 0; i < 26; i++) { const x = (rnd(i, 1) - .5) * 4.8, z = (rnd(i, 2) - .5) * 2.4, k = .16 + rnd(i, 3) * .22; ball(['#4e6a33', '#5b7a3c', '#40592c'][i % 3], k * 1.2, k, k * 1.2, x, .24 + k * .6, z, 1); if (i % 2) ball(['#c23b4e', '#e3c33a', '#d9d4e8', '#8b4aa0'][i % 8 >> 1], k * .55, k * .4, k * .55, x + .08, .3 + k * 1.35, z, 0); } });
+const pavementTree = () => proto('ptree', ({ box, cyl, ball }) => { box('#7a6a52', 1.1, .5, 1.1, 0, .25, 0); box('#35291e', .94, .06, .94, 0, .5, 0); cyl('#6a5c4a', .045, .07, 2.3, 0, 1.6, 0, 7); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = i ? .55 : 0; ball(i % 2 ? '#5b7a3a' : '#6b8a45', .62, .55, .62, Math.cos(a) * q, 2.9 + (i % 3) * .38, Math.sin(a) * q, 1); } });
 const pole = () => proto('pole', ({ box, cyl }) => { cyl('#4d3d2c', .09, .15, 8.2, 0, 4.1, 0, 7); box('#3c3025', 1.0, .08, .08, 0, 7.8, 0); for (const x of [-.4, .4]) cyl('#cfd4d0', .035, .035, .1, x, 7.89, 0, 5); });
 const post = h => proto('post' + h, ({ cyl }) => cyl(GALV, .038, .038, h, 0, h / 2, 0, 6));
 const woodPost = () => proto('wpost', ({ cyl, ball }) => { cyl(WHITE, .065, .075, 2.7, 0, 1.35, 0, 8); cyl(BLACK, .08, .08, .4, 0, .2, 0, 8); ball(BLACK, .09, .11, .09, 0, 2.76, 0, 0); });
 const bin = () => proto('bin', ({ cyl }) => { cyl('#1f2a22', .29, .25, .9, 0, .45, 0, 10); cyl('#b89a3c', .3, .3, .05, 0, .82, 0, 10); cyl(BLACK, .2, .31, .14, 0, 1.02, 0, 10); });
 const cone = () => proto('cone', ({ box, cyl }) => { box(BLACK, .42, .05, .42, 0, .025, 0); cyl('#e85a10', .03, .16, .7, 0, .4, 0, 10); cyl(WHITE, .083, .11, .18, 0, .42, 0, 10); });
-const bollard = () => proto('bollard', ({ cyl, ball }) => { cyl(BLACK, .065, .09, .9, 0, .45, 0); cyl('#c8b060', .075, .075, .05, 0, .8, 0); ball(BLACK, .085, .08, .085, 0, .93, 0, 0); });
+const bollard = () => proto('bollard', ({ cyl, ball }) => { cyl(BLACK, .065, .09, .9, 0, .45, 0); cyl('#a3201c', .074, .078, .07, 0, .72, 0); ball(BLACK, .085, .08, .085, 0, .93, 0, 0); });
 const bench = () => proto('bench', ({ box }) => { for (const z of [-.14, 0, .14]) box('#7a5a38', 1.6, .045, .11, 0, .45, z); for (const y of [.66, .82]) box('#7a5a38', 1.6, .11, .04, 0, y, -.25, -.15);
   for (const x of [-.72, .72]) { box(BLACK, .06, .45, .06, x, .22, .17); box(BLACK, .06, .9, .06, x, .45, -.24); box(BLACK, .06, .05, .5, x, .62, -.02); } });
 const pillarBox = () => proto('pillar', ({ box, cyl, ball }) => { cyl(BLACK, .26, .27, .18, 0, .09, 0, 14); cyl(RED, .23, .23, 1.2, 0, .76, 0, 14); cyl(RED, .28, .26, .1, 0, 1.4, 0, 14); ball(RED, .26, .12, .26, 0, 1.45, 0); box(BLACK, .2, .03, .02, 0, 1.18, .232); box(WHITE, .14, .18, .02, 0, .88, .232); });
@@ -143,7 +152,8 @@ export class Props {
     this.name = 'props'; this.scene = scene; this.w = world; this.maxLod = 1; this.items = new Map(); this.falling = []; this.parked = new Map(); this.near = new Map(); this.sig = ''; this.models = null;
     materials();
     const load = carLoaders['../car/models.js']; if (load) load().then(m => { this.models = m; this._dropCars(); }).catch(e => console.warn('props: car models', e.message));
-    this._lamps(); this._junctions(); this._places(); this._roadside(); this._points(); this._fields(); this._cars();
+    this._lamps(); this._junctions(); this._places(); this._roadside(); this._points(); this._centre(); this._fields(); this._cars(); this.loose = []; this.vars = [];
+    const dents = carLoaders['../car/dents.js']; if (dents) dents().then(m => { this.dents = m; }).catch(() => {});
   }
 
   _add(x, z, type, o = {}) { const k = key(Math.floor(x / CHUNK), Math.floor(z / CHUNK)); o.type = type; o.x = x; o.z = z; (this.items.get(k) || this.items.set(k, []).get(k)).push(o); }
@@ -215,8 +225,8 @@ export class Props {
         if (Math.abs(turn) < .75) continue; const m = this._at(e, s); if (!this._space('chev', m.x, m.z, 60)) continue; const t = Math.sign(turn);
         for (const k of [-7, 0, 7]) { const q = this._at(e, s + k), off = o + .9; this._add(q.x + q.tz * off * t, q.z - q.tx * off * t, 'chevron', { nx: -q.tx, nz: -q.tz, t }); } }
       // telegraph poles: lanes, and some estate streets
-      const estate = e.town && e.cls === 'residential' && rnd(hash(e.name), 3) < .4, lane = !e.town && (e.cls === 'unclassified' || e.cls === 'tertiary') && rnd(hash(e.name) || id, 5) < .65;
-      if ((estate || lane) && e.len > 40) { let prev = null; for (let s = 10; s < e.len; s += estate ? 34 : 42) { const p = this._at(e, s), off = o + (estate ? .45 : 1.4), x = p.x - p.tz * off, z = p.z + p.tx * off; if (!this._space('pole', x, z, 20)) { prev = null; continue; } this._add(x, z, 'pole', { nx: p.tx, nz: p.tz, prev }); prev = [x, z, p.tx, p.tz]; } }
+      const estate = e.town && e.cls === 'residential' && (rnd(hash(e.name), 3) < .4 || e.name === 'Barn Close'), lane = !e.town && (e.cls === 'unclassified' || e.cls === 'tertiary') && rnd(hash(e.name) || id, 5) < .65;
+      if ((estate || lane) && e.len > 40) { let prev = null; for (let s = 10; s < e.len; s += estate ? 34 : 42) { const p = this._at(e, s), off = o + (estate ? .45 : 1.4), sd = e.name === 'Barn Close' && p.tz < 0 ? -1 : 1, x = p.x - p.tz * off * sd, z = p.z + p.tx * off * sd; if (OPENINGS.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1) || !this._space('pole', x, z, 20)) { prev = null; continue; } this._add(x, z, 'pole', { nx: p.tx, nz: p.tz, prev }); prev = [x, z, p.tx, p.tz]; } }
       // ironwork in town streets
       if (e.town && r >= 3 && e.surf === 'asphalt') for (let s = 8 + rnd(id, 2) * 15, i = 0; s < e.len - 6; s += 23, i++) { const p = this._at(e, s), side = i & 1 ? 1 : -1; const lat = (e.hw - .24) * side; this._add(p.x + p.tz * lat, p.z - p.tx * lat, 'drain', { nx: p.tx, nz: p.tz });
         if (rnd(id, i, 4) < .5) { const m = -e.hw * (.25 + rnd(id, i, 5) * .4) * side; this._add(p.x + p.tz * m + p.tx * 7, p.z - p.tx * m + p.tz * 7, 'manhole', { nx: p.tx, nz: p.tz }); } }
@@ -237,6 +247,19 @@ export class Props {
     }
   }
 
+  /** Town centre, placed from the street pictures. */
+  _centre() {
+    const put = (what, x, z, nx = 0, nz = 1, r = .2) => this._add(x, z, 'furn', { what, nx, nz, r }), kerb = (what, x, z, off = .35, r) => { let b = null; for (const q of this.w.roadsNear(x, z)) if (q.e.cls !== 'pedestrian' && (!b || q.d < b.d)) b = q; if (!b || b.d < .1) return; const e = b.e, px = e.x[b.i] + (e.x[b.i + 1] - e.x[b.i]) * b.t, pz = e.z[b.i] + (e.z[b.i + 1] - e.z[b.i]) * b.t, nx = (x - px) / b.d, nz = (z - pz) / b.d, o = e.hw + off; put(what, px + nx * o, pz + nz * o, -nx, -nz, r); };
+    put(bed, 32.2, -92, .12, 1, 0); this._add(35.6, -92.3, 'dir', { rows: [['←', 'Yeovil', 'A30'], ['→', 'Chard', 'A30'], ['↑', 'Lyme Regis', 'A356']], green: false, nx: 1, nz: 0, tight: true }); // flower beds between Church Street and Market Street
+    for (const z of [-13.4, -6.6]) for (const x of [40, 48]) kerb(signal, x, z, .4); // the crossing
+    for (let z = -76; z < -36; z += 2.4) kerb(bollard, 34, z, .28); for (let z = 48; z < 60; z += 2.4) kerb(bollard, 52, z, .28);
+    for (const [x, z] of [[51, -17.4], [59, -17.1], [68, -16.7], [76, -16.3]]) put(pavementTree, x, z, 0, 1, .5); for (const [x, z] of [[55, -17.2], [63.5, -17], [72, -16.6]]) put(bench, x, z, 0, -1, .5); for (const x of [53, 66]) put(oldLamp, x, -21.3, 0, 1, .12); put(bin, 57.4, -21.3, 0, 1, .3); // George precinct
+    put(phoneBox, 72.8, -146.8, .85, .5, .6); put(bench, 66.5, -141.5, 0, 1, .5); put(bench, 63, -140.5, 0, 1, .5); for (const [x, z] of [[111, 97.2], [77, -128.3]]) put(keepLeft, x, z, .85, .5, .35);
+    const row = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.floor(l / 6.3); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; let b = null; for (const q of this.w.roadsNear(x, z)) if (!q.e.bridge && q.e.cls !== 'pedestrian' && q.e.cls !== 'service' && (!b || q.d < b.d)) b = q; if (!b || rnd(x * 10, z * 10, 44) > .74) continue; const e = b.e, s = e.s[b.i] + b.t * (e.s[b.i + 1] - e.s[b.i]), end = [[e.a, s], [e.b, e.len - s]].some(([nd, d]) => d < 10 && this.w.nodes[nd].edges.length > 2); if (end) continue;
+      const p = this._at(e, s), sd = (x - p.x) * p.tz - (z - p.z) * p.tx > 0 ? 1 : -1, lat = Math.max(e.hw - 1, 5.15 - e.hw) * sd, X = p.x + p.tz * lat, Z = p.z - p.tx * lat, f = e.oneway || -sd; if (this._space('car', X, Z, 5.8)) this._add(X, Z, 'car', { dx: p.tx * f, dz: p.tz * f, v: (rnd(x * 10, z * 10, 41) * 12) | 0, kerb: e.id }); } };
+    row(48, 1, 49, 41); row(-20, 76, -86, 71); row(-88, 71, -170, 60.6); row(54, -122, 49, -160); row(83, -144, 69, -168); row(34, 4, 38, 38);
+  }
+
   _fields() {
     for (const a of this.w.areas) {
       const sx = a.x1 - a.x0, sz = a.z1 - a.z0; if ((a.kind !== 'meadow' && a.kind !== 'crop') || sx * sz < 2500) continue;
@@ -245,7 +268,7 @@ export class Props {
       let n = 0; for (let i = 0; i < want * 6 && n < want; i++) { const x = hx + (rnd(a.id, i, 1) - .5) * spread, z = hz + (rnd(a.id, i, 2) - .5) * spread; if (!inside(a.p, x, z) || !this._space('beast', x, z, 3)) continue; this._add(x, z, kind, { yaw: rnd(a.id, i, 3) * TAU, v: i & 3 }); n++; }
       if (kind !== 'bale' && inside(a.p, hx, hz)) this._add(hx + 2, hz, 'trough', { yaw: rnd(a.id, 24) * TAU });
     }
-    for (let i = 0, n = 0; i < 80 && n < 7; i++) { const x = 2170 + (rnd(i, 31) - .5) * 130, z = -4780 + (rnd(i, 32) - .5) * 130, a = this.w.areaAt(x, z); if ((a === '' || a === 'meadow' || a === 'yard') && this._space('beast', x, z, 7)) { this._add(x, z, 'horse', { yaw: rnd(i, 33) * TAU, v: n & 3 }); n++; } }
+    HORSES.forEach(([x, z, yaw], i) => this._add(x, z, 'horse', { yaw, v: i & 3 }));
   }
 
   _cars() {
@@ -277,14 +300,17 @@ export class Props {
     const Y = (x, z) => world.heightAt(x, z);
     /** Stamp something that can be knocked flying. */
     const prop = (x, y, z, r, draw) => { const v0 = B.nv, q0 = B.quads.length; draw(); const rec = { x, y, z, v0, v1: B.nv, q0, q1: B.quads.length, dead: false }; B.knock.push(rec); c.addCircle(x, z, r, 'prop', y + 1.2, { hit: (vx, vz) => this._hit(c, rec, vx, vz) }); };
+    /** The same for something long (gate, shelter): a line that gives way, with a few splinters. */
+    const fell = (ax, az, bx, bz, x, z, h, draw, color) => { const y = Y(x, z), v0 = B.nv; draw(); const rec = { x, y, z, v0, v1: B.nv, q0: 0, q1: 0, dead: false }; c.addSegment(ax, az, bx, bz, 'fence', y + h, { hit: (vx, vz) => { if (rec.dead) return; this._hit(c, rec, vx, vz); for (let i = 0; i < 4; i++) { const t = (i + .5) / 4; Debris.main?.add(ax + (bx - ax) * t, y + h * .6, az + (bz - az) * t, [.5, .08, .04], t * 3, vx * .6, 2, vz * .6, color); } } }); };
     const solid = (x, z, r, top) => c.addCircle(x, z, r, 'wall', top);
-    const signPost = (it, f, w, h, hgt, shape, posts = 1) => { if (!free(it.x, it.z)) return; const y = Y(it.x, it.z), rx = it.nz, rz = -it.nx;
+    const signPost = (it, f, w, h, hgt, shape, posts = 1) => { if (!it.tight && !free(it.x, it.z)) return; const y = Y(it.x, it.z), rx = it.nz, rz = -it.nx;
       prop(it.x, y, it.z, .12, () => { for (let i = 0; i < posts; i++) { const u = posts > 1 ? (i - .5) * w * .7 : 0; B.put(post(1), it.x + rx * u - it.nx * .05, y, it.z + rz * u - it.nz * .05); this._stretch(B, hgt + h * .3); } B.sign(f, it.x, y + hgt + h / 2, it.z, it.nx, it.nz, w, h, shape); }); };
     let t0 = performance.now();
     for (const it of items) {
       if (performance.now() - t0 > 2) { yield; t0 = performance.now(); }
       const { x, z, type } = it;
-      if (type === 'lamp') { if (!free(x, z)) continue; const y = Y(x, z); B.put(lamp(), x, y, z, it.nx, it.nz); solid(x, z, .12, y + 6); continue; }
+      if (type === 'lamp') { if (!free(x, z)) continue; const y = Y(x, z), old = Math.hypot(x - 45, z + 50) < 170; prop(x, y, z, .12, () => B.put(old ? oldLamp() : lamp(), x, y, z, it.nx, it.nz)); continue; }
+      if (type === 'furn') { if (far && it.r < .5 || this._edgeGap(x, z) < .1 && it.what !== keepLeft || built(x, z)) continue; const y = Y(x, z), draw = () => B.put(it.what(), x, y, z, it.nx, it.nz); it.r ? prop(x, y, z, it.r, draw) : draw(); continue; }
       if (type === 'pole') { if (!free(x, z)) continue; const y = Y(x, z); B.put(pole(), x, y, z, it.nx, it.nz); solid(x, z, .15, y + 8);
         const q = it.prev; if (!far && q && free(q[0], q[1]) && Math.hypot(q[0] - x, q[1] - z) < 55) { const y0 = Y(q[0], q[1]); for (const u of [-.4, .4]) { let a = null; for (let i = 0; i <= 6; i++) { const t = i / 6, b = [(q[0] + q[3] * u) * (1 - t) + (x + it.nz * u) * t, (y0 * (1 - t) + y * t) + 7.93 - .9 * t * (1 - t), (q[1] - q[2] * u) * (1 - t) + (z - it.nx * u) * t]; if (a) B.wires.push(...a, ...b); a = b; } } }
         continue; }
@@ -300,20 +326,20 @@ export class Props {
         case 'speed': signPost(it, speedFace(it.v), .6, .6, 1.5, 1); break;
         case 'giveway': signPost(it, giveWay, .75, .66, 1.5, 2); break;
         case 'works': signPost(it, worksFace, .75, .66, .5, 3); break;
-        case 'dir': { if (!free(x, z, .9)) break; const h = .25 + it.rows.length * .25; signPost(it, dirFace(it.rows, it.green), 1.75, h, 1.5, 0, 2); break; }
+        case 'dir': { if (it.tight ? built(x, z) || this._edgeGap(x, z) < .3 : !free(x, z, .9)) break; const h = .25 + it.rows.length * .25; signPost(it, dirFace(it.rows, it.green), 1.75, h, 1.5, 0, 2); break; }
         case 'chevron': { if (!free(x, z, .3)) break; const y = Y(x, z); prop(x, y, z, .15, () => { B.put(post(1), x, y, z); this._stretch(B, .7); B.sign(chevFace(it.t), x, y + .95, z, it.nx, it.nz, .6, .6, 0, chevFace(-it.t)); }); break; }
         case 'finger': {
           let at = null; const A = it.arms.map(a => Math.atan2(a[1], a[0])).sort((p, q) => p - q);
           for (let r = 4; r < 16 && !at; r += .6) for (let i = 0; i < A.length && !at; i++) { const next = i + 1 < A.length ? A[i + 1] : A[0] + TAU, m = (A[i] + next) / 2, px = x + Math.cos(m) * r, pz = z + Math.sin(m) * r; if (free(px, pz, .45)) at = [px, pz]; }
-          if (!at) break; const [px, pz] = at, y = Y(px, pz); B.put(woodPost(), px, y, pz); solid(px, pz, .09, y + 2.8);
+          if (!at) break; const [px, pz] = at, y = Y(px, pz); const hung = () => { B.put(woodPost(), px, y, pz);
           it.boards.forEach((b, i) => { const h = b.lines.length > 1 ? .3 : .22, f = armFace(b.lines), yy = y + 2.5 - i * .32, cx = px + b.dx * .68, cz = pz + b.dz * .68; B.faces.set(f.id, f); // text reads correctly on both sides
-            B.quads.push({ f: f.id, x: cx - b.dz * .012, y: yy, z: cz + b.dx * .012, nx: -b.dz, nz: b.dx, w: 1.2, h }, { f: f.id, x: cx + b.dz * .012, y: yy, z: cz - b.dx * .012, nx: b.dz, nz: -b.dx, w: 1.2, h }); });
+            B.quads.push({ f: f.id, x: cx - b.dz * .012, y: yy, z: cz + b.dx * .012, nx: -b.dz, nz: b.dx, w: 1.2, h }, { f: f.id, x: cx + b.dz * .012, y: yy, z: cz - b.dx * .012, nx: b.dz, nz: -b.dx, w: 1.2, h }); }); }; prop(px, y, pz, .1, hung);
           break; }
         case 'busstop': { if (!free(x, z, .15)) break; signPost({ x, z, nx: -it.dx, nz: -it.dz }, busFace, .34, .45, 2.1, 0);
-          if (it.shelter) { const sx = x + it.dx * 3 - it.nx * .65, sz = z + it.dz * 3 - it.nz * .65; if ([-1.6, 0, 1.6].every(u => [-.7, .7].every(v => free(sx + it.nz * u + it.nx * v, sz - it.nx * u + it.nz * v, .02)))) { B.put(shelter(), sx, Y(sx, sz), sz, it.nx, it.nz); c.addSegment(sx + it.nz * 1.5 - it.nx * .5, sz - it.nx * 1.5 - it.nz * .5, sx - it.nz * 1.5 - it.nx * .5, sz + it.nx * 1.5 - it.nz * .5, 'wall', Y(sx, sz) + 2.3); } } break; }
+          if (it.shelter) { const sx = x + it.dx * 3 - it.nx * .65, sz = z + it.dz * 3 - it.nz * .65; if ([-1.6, 0, 1.6].every(u => [-.7, .7].every(v => free(sx + it.nz * u + it.nx * v, sz - it.nx * u + it.nz * v, .02)))) fell(sx + it.nz * 1.5 - it.nx * .3, sz - it.nx * 1.5 - it.nz * .3, sx - it.nz * 1.5 - it.nx * .3, sz + it.nx * 1.5 - it.nz * .3, sx, sz, 2.3, () => B.put(shelter(), sx, Y(sx, sz), sz, it.nx, it.nz), '#6f858c'); } break; }
         case 'post_box': case 'telephone_box': case 'bench': case 'memorial': {
           const rad = type === 'memorial' ? 1.3 : type === 'bench' ? .8 : type === 'telephone_box' ? .65 : .3, q = this._nudge(x, z, rad + .1); if (!q || built(q.x, q.z)) break;
-          const y = Y(q.x, q.z), nx = q.r?.nx ?? 0, nz = q.r?.nz ?? 1; B.put((type === 'memorial' ? cross : type === 'bench' ? bench : type === 'telephone_box' ? phoneBox : pillarBox)(), q.x, y, q.z, nx, nz); solid(q.x, q.z, type === 'bench' ? .5 : rad, y + 2);
+          const y = Y(q.x, q.z), nx = q.r?.nx ?? 0, nz = q.r?.nz ?? 1, draw = () => B.put((type === 'memorial' ? cross : type === 'bench' ? bench : type === 'telephone_box' ? phoneBox : pillarBox)(), q.x, y, q.z, nx, nz); if (type === 'memorial') { draw(); solid(q.x, q.z, rad, y + 2); } else prop(q.x, y, q.z, type === 'bench' ? .5 : rad, draw);
           if (type === 'bench' && this._clear(q.x + nz * 1.3, q.z - nx * 1.3) > .35) { const bx = q.x + nz * 1.3, bz = q.z - nx * 1.3; if (!built(bx, bz)) prop(bx, Y(bx, bz), bz, .3, () => B.put(bin(), bx, Y(bx, bz), bz)); }
           break; }
         case 'bin': { const q = this._nudge(x, z, .35); if (q && q.r && !built(q.x, q.z)) { const y = Y(q.x, q.z); prop(q.x, y, q.z, .3, () => B.put(bin(), q.x, y, q.z)); } break; }
@@ -321,19 +347,19 @@ export class Props {
         case 'bollard': if (this._edgeGap(x, z) > .15 && !built(x, z)) { const y = Y(x, z); prop(x, y, z, .1, () => B.put(bollard(), x, y, z)); } break;
         case 'gate': {
           if (!free(x, z, .6)) break; const r = this._road(x, z), nx = r?.nx ?? 0, nz = r?.nz ?? 1, rx = nz, rz = -nx; if (![-1.8, 1.8].every(u => free(x + rx * u, z + rz * u, .2))) break;
-          const y = Y(x, z); B.put(fieldGate(rnd(x * 7, z * 3) < .4), x, y, z, nx, nz); c.addSegment(x - rx * 1.8, z - rz * 1.8, x + rx * 1.8, z + rz * 1.8, 'wall', y + 1.3); break; }
+          const y = Y(x, z), metal = rnd(x * 7, z * 3) < .6; fell(x - rx * 1.8, z - rz * 1.8, x + rx * 1.8, z + rz * 1.8, x, z, 1.3, () => B.put(fieldGate(metal), x, y, z, nx, nz), metal ? GALV : '#7d6a50'); break; }
         case 'drain': case 'manhole': { if (built(x, z)) break; const y = Y(x, z) + .016; B.put(type === 'drain' ? proto('drain', ({ box }) => { box('#1b1b1a', .3, .008, .46, 0, 0, 0); for (let i = -2; i <= 2; i++) box('#4a4845', .26, .012, .035, 0, 0, i * .08); }) : proto('manhole', ({ cyl }) => { cyl('#3d3b38', .34, .34, .008, 0, 0, 0, 14); cyl('#2a2927', .27, .27, .012, 0, 0, 0, 14); }), x, y, z, it.nx, it.nz); break; }
         case 'cow': case 'sheep': case 'horse': case 'bale': case 'trough': {
           if (!free(x, z, 3)) break; const y = world.terrainY(x, z), nx = Math.sin(it.yaw), nz = Math.cos(it.yaw);
           B.put(type === 'cow' ? cow(it.v) : type === 'sheep' ? sheep(it.v & 1) : type === 'horse' ? horse(it.v) : type === 'bale' ? bale() : trough(), x, y - .03, z, nx, nz); solid(x, z, type === 'sheep' ? .45 : .8, y + 1.5); break; }
         case 'car': {
-          if (it.kerb !== undefined && world.closed?.has(it.kerb)) break; // road closed for the rally
+          if (it.gone || it.kerb !== undefined && world.closed?.has(it.kerb)) break; // already rammed, or the road is closed for the rally
           const { dx, dz } = it, rx = -dz, rz = dx, corners = [[-.95, -2.15], [.95, -2.15], [.95, 2.15], [-.95, 2.15]].map(([u, v]) => [x + rx * u + dx * v, z + rz * u + dz * v]);
           const skip = it.kerb ?? -1; if (built(x, z) || corners.some(([a, b]) => built(a, b) || this._clear(a, b, skip) < (it.kerb === undefined ? -1.6 : -1.7))) break;
           if (it.kerb === undefined && corners.some(([a, b]) => this._edgeGap(a, b) < .2)) break;
           const ya = Y(x + dx * 1.35, z + dz * 1.35), yb = Y(x - dx * 1.35, z - dz * 1.35), yl = Y(x + rx * .75, z + rz * .75), yr = Y(x - rx * .75, z - rz * .75);
-          cars.push({ x, y: (ya + yb) / 2, z, dx, dz, v: it.v, pitch: Math.atan2(ya - yb, 2.7), roll: Math.atan2(yl - yr, 1.5) });
-          for (let i = 0; i < 4; i++) c.addSegment(...corners[i], ...corners[(i + 1) % 4], 'wall', ya + 1.6); break; }
+          const a = { x, y: (ya + yb) / 2, z, dx, dz, v: it.v, pitch: Math.atan2(ya - yb, 2.7), roll: Math.atan2(yl - yr, 1.5), it }, ref = { hit: (vx, vz) => this._free(c, a, vx, vz) }; cars.push(a);
+          for (let i = 0; i < 4; i++) c.addSegment(...corners[i], ...corners[(i + 1) % 4], 'car', ya + 1.6, ref); break; }
       }
     }
     const m = B.meshes(!far); for (const o of Object.values(m)) c.group.add(o);
@@ -350,14 +376,14 @@ export class Props {
     const m = c.props; if (rec.dead || !m) return; rec.dead = true; const g = new THREE.Group(); g.position.set(rec.x, rec.y + .4, rec.z);
     const cut = (mesh, from, to) => { if (!mesh || to <= from) return; const src = mesh.geometry, geo = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(src.attributes)) geo.setAttribute(k, new THREE.BufferAttribute(a.array.slice(from * a.itemSize, to * a.itemSize), a.itemSize));
       if (src.index) geo.setIndex(Array.from(src.index.array.slice(from / 4 * 6, to / 4 * 6), i => i - from)); geo.translate(-rec.x, -rec.y - .4, -rec.z);
-      const piece = new THREE.Mesh(geo, mesh.material); piece.castShadow = true; g.add(piece); const P = src.attributes.position; for (let i = from; i < to; i++) P.setXYZ(i, rec.x, rec.y - 5, rec.z); P.needsUpdate = true; };
+      const piece = new THREE.Mesh(geo, mesh.material); piece.castShadow = true; g.add(piece); const P = src.attributes.position; for (let i = from; i < to; i++) P.setXYZ(i, rec.x, rec.y - 5, rec.z); P.addUpdateRange(from * 3, (to - from) * 3); P.needsUpdate = true; };
     cut(m.furn, rec.v0, rec.v1); cut(m.sign, rec.q0 * 4, rec.q1 * 4); c.group.add(g);
     const sp = Math.hypot(vx, vz) || 1;
     this.falling.push({ c, g, x: vx * .75, y: 1.5 + Math.min(sp, 30) * .15, z: vz * .75, axis: new THREE.Vector3(vz / sp, 0, -vx / sp), w: Math.min(11, 3 + sp * .35), a: 0, floor: rec.y + .12, t: 0 });
   }
 
   /** After world.closed changes: rebuild just the streamed chunks whose parked cars come or go. */
-  refreshCars(chunks) { const now = new Set(world_closed(this.w)), old = this.closed || new Set(); this.closed = now; for (const c of chunks.live.values()) if ((this.items.get(c.key) || []).some(o => o.type === 'car' && o.kerb !== undefined && now.has(o.kerb) !== old.has(o.kerb))) c.lod = -1; }
+  refreshCars(chunks) { this.chunks = chunks; for (const l of this.loose) this._scrap(l); this.loose = []; for (const it of this.gone || []) { it.gone = false; const c = chunks.live.get(key(Math.floor(it.x / CHUNK), Math.floor(it.z / CHUNK))); if (c) c.lod = -1; } this.gone = []; const now = new Set(world_closed(this.w)), old = this.closed || new Set(); this.closed = now; for (const c of chunks.live.values()) if ((this.items.get(c.key) || []).some(o => o.type === 'car' && o.kerb !== undefined && now.has(o.kerb) !== old.has(o.kerb))) c.lod = -1; }
   drop(c) { this.parked.delete(c); this.falling = this.falling.filter(f => f.c !== c); c.props = null; }
 
   animate(t, dt, camera) {
@@ -368,11 +394,36 @@ export class Props {
       f.a += f.w * dt; if (down && f.w < 6) { const rest = (Math.round(f.a / Math.PI - .5) + .5) * Math.PI; f.a += (rest - f.a) * Math.min(1, dt * 7); }
       f.g.quaternion.setFromAxisAngle(f.axis, f.a);
     }
+    for (const l of this.loose) this._slide(l, dt, t);
     this._parked(camera);
   }
 
+  // ---- rammed parked cars ---------------------------------------------------------------------------
+  _model(v) { return this.vars[v] ||= this._variant(v); }
+  /** Turns a parked car into a loose body. */
+  _free(c, a, vx, vz) {
+    if (a.it.gone) return; a.it.gone = true; (this.gone ||= []).push(a.it); const cars = this.parked.get(c), k = cars ? cars.indexOf(a) : -1; if (k >= 0) cars.splice(k, 1); this.sig = '';
+    if (this.loose.length >= 12) this._scrap(this.loose.shift()); const m = this._model(a.v), g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, wid = Math.min(2, b.max.x - b.min.x), len = b.max.z - b.min.z, mass = KINDS[a.v % KINDS.length] === 'van' ? 1900 : 1300;
+    const mesh = new THREE.Mesh(g, m.material); mesh.castShadow = mesh.receiveShadow = true; mesh.rotation.order = 'YXZ'; mesh.userData.shared = true; this.scene.add(mesh);
+    const l = { s: { x: a.x, y: a.y, z: a.z, yaw: Math.atan2(a.dx, -a.dz), vx: 0, vz: 0, w: 0 }, T: { wid, len, m: mass, Iz: mass * (wid * wid + len * len) / 12 * 1.1 }, mesh, lift: m.lift, pitch: a.pitch, roll: a.roll, own: false, still: 0, alarm: rnd(a.x * 10, a.z * 10, 9) < .45 ? 9 : 0,
+      _hit: (kind, x, y, z, nx, nz, speed, hit) => { l.still = 0; if (hit < .06) return; const D = this.dents; if (!D?.dentGeometry) return; if (!l.own) { l.own = true; mesh.geometry = mesh.geometry.clone(); mesh.geometry.userData = {}; } const s = Math.sin(l.s.yaw), k = Math.cos(l.s.yaw), X = x - l.s.x, Z = z - l.s.z, H = Math.min(1, hit * 1.2); // world -> car: x to its right, z to its back
+        D.dentGeometry(mesh.geometry, X * k + Z * s, y - l.s.y - l.lift, -X * s + Z * k, -(nx * k + nz * s), -(-nx * s + nz * k), H); } };
+    if (l.alarm) { const f = new THREE.Mesh(this.blink ||= new THREE.BoxGeometry(1, .1, .05), this.amber ||= new THREE.MeshBasicMaterial({ color: '#ff9a1a' })), q = f.clone(); f.scale.x = q.scale.x = wid * .9; f.position.set(0, .72 - m.lift, b.min.z + .03); q.position.set(0, .78 - m.lift, b.max.z - .03); mesh.add(f, q); l.lamps = [f, q]; }
+    this.loose.push(l); this._slide(l, 0, 0);
+  }
+  _scrap(l) { this.scene.remove(l.mesh); if (l.own) l.mesh.geometry.dispose(); }
+  _slide(l, dt, t) {
+    const s = l.s, W = this.w; if (l.alarm > 0) { l.alarm -= dt; const on = l.alarm > 0 && t * 2.4 % 1 < .5; for (const f of l.lamps) f.visible = on; } if (l.still > 1.5) return;
+    const S = Math.sin(s.yaw), C = Math.cos(s.yaw); let f = s.vx * S - s.vz * C, r = s.vx * C + s.vz * S; const slow = (v, g) => Math.abs(v) < g * dt ? 0 : v - Math.sign(v) * g * dt; f = slow(f, 3.6); r = slow(r, 7.5); s.vx = f * S + r * C; s.vz = -f * C + r * S; s.w = slow(s.w * Math.exp(-1.1 * dt), 1.6); // locked wheels scrub hard sideways, less along
+    s.x += s.vx * dt; s.z += s.vz * dt; s.yaw += s.w * dt; const v = Math.hypot(s.vx, s.vz); l.still = v < .05 && Math.abs(s.w) < .05 ? l.still + dt : 0;
+    if (v > .3 && this.chunks) for (const e of [1, -1]) { const R = l.T.wid / 2, px = s.x + S * e * (l.T.len / 2 - R), pz = s.z - C * e * (l.T.len / 2 - R); this.chunks.near16(px, pz, o => { if (o.kind === 'car' || o.kind === 'prop' || s.y > o.top) return; let qx = o.x, qz = o.z, rr = R + (o.r || 0); if (!o.t) { const dx = o.bx - o.ax, dz = o.bz - o.az, u = Math.min(1, Math.max(0, ((px - o.ax) * dx + (pz - o.az) * dz) / (dx * dx + dz * dz || 1))); qx = o.ax + dx * u; qz = o.az + dz * u; }
+      const dx = px - qx, dz = pz - qz, d = Math.hypot(dx, dz) || 1e-3; if (d >= rr) return; if (o.kind === 'fence' && v > 3) { o.dead = true; o.ref?.hit?.(s.vx, s.vz); s.vx *= .85; s.vz *= .85; return; } const nx = dx / d, nz = dz / d, vn = s.vx * nx + s.vz * nz; s.x += nx * (rr - d); s.z += nz * (rr - d); if (vn >= 0) return; s.vx -= nx * vn * 1.2; s.vz -= nz * vn * 1.2; s.w += (S * nz + C * nx) * e * vn * -.15; l._hit('wall', qx, s.y + .5, qz, nx, nz, v, Math.min(1, -vn / 14)); }); }
+    const Y = (a, b) => W.heightAt(s.x + S * a + C * b, s.z - C * a + S * b), ya = Y(1.35, 0), yb = Y(-1.35, 0), yl = Y(0, .75), yr = Y(0, -.75), k = dt ? Math.min(1, dt * 12) : 1; s.y += ((ya + yb) / 2 - s.y) * k; l.pitch += (Math.atan2(ya - yb, 2.7) - l.pitch) * k; l.roll += (Math.atan2(yl - yr, 1.5) - l.roll) * k;
+    l.mesh.position.set(s.x, s.y + l.lift, s.z); l.mesh.rotation.set(l.pitch, -s.yaw, l.roll);
+  }
+
   // Parked cars: one InstancedMesh per model/colour for the whole scene, holding those within 230 m.
-  _dropCars() { for (const m of this.carMeshes || []) if (m) { this.scene.remove(m); m.dispose(); } this.carMeshes = null; this.sig = ''; }
+  _dropCars() { for (const m of this.carMeshes || []) if (m) { this.scene.remove(m); m.dispose(); } this.carMeshes = null; this.vars = []; this.sig = ''; }
   _variant(v, simple) {
     const kind = KINDS[v % KINDS.length], paint = PAINT[(v * 5 + 1) % PAINT.length];
     if (this.models && !simple) try { const m = this.models.buildTrafficCar(kind, paint); m.geometry.computeBoundingBox(); return { geometry: m.geometry, material: m.material, lift: -m.geometry.boundingBox.min.y }; } catch (e) { console.warn('props: traffic car', kind, e.message); }
@@ -385,7 +436,7 @@ export class Props {
     if (sig === this.sig) return; this.sig = sig; this.carMeshes ||= []; const count = new Array(24).fill(0), M = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ'), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     for (const cars of live) for (const a of cars) {
       const dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz); if (d > 230 || (d > 30 && dx * fx + dz * fz < d * .35)) continue; const v = a.v + (d > 62 ? 12 : 0); if (count[v] >= 64) continue;
-      let m = this.carMeshes[v]; if (!m) { const g = this._variant(a.v, v > 11); m = this.carMeshes[v] = new THREE.InstancedMesh(g.geometry, g.material, 64); m.userData.lift = g.lift; m.castShadow = v < 12; m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); }
+      let m = this.carMeshes[v]; if (!m) { const g = v > 11 ? this._variant(a.v, true) : this._model(a.v); m = this.carMeshes[v] = new THREE.InstancedMesh(g.geometry, g.material, 64); m.userData.lift = g.lift; m.castShadow = v < 12; m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); }
       eu.set(a.pitch, Math.atan2(-a.dx, -a.dz), a.roll); M.compose(pos.set(a.x, a.y + m.userData.lift, a.z), q.setFromEuler(eu), one); m.setMatrixAt(count[v]++, M);
     }
     this.carMeshes.forEach((m, i) => { if (m) { m.count = count[i]; m.visible = count[i] > 0; m.instanceMatrix.needsUpdate = true; } });
