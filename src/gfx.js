@@ -5,6 +5,8 @@ import { ScenePass } from './aopass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+const DEV = new URLSearchParams(globalThis.location?.search);
 
 export const WEATHER = {
   sunny: { dir: [.5546, .742, .3767], sun: '#fff1d6', int: 4.2, env: .5, exp: 1.05, fog: '#b9cde0', dens: .00016 },
@@ -35,9 +37,24 @@ function seen(hex, exposure) {
   v = m([[1.6605, -.5876, -.0728], [-.1246, 1.1329, -.0083], [-.0182, -.1006, 1.1187]], v).map(x => Math.min(1, Math.max(0, x)) ** .4545); const l = v[0] * .299 + v[1] * .587 + v[2] * .114; v = v.map(x => { x = Math.max(0, l + (x - l) * 1.28); return x + (x * x * (3 - 2 * x) - x) * .55; }); return new THREE.Color().setRGB(...v, THREE.SRGBColorSpace);
 }
 
+/** Low and medium: the scene is drawn once, finished colours and all, into a smoothed picture; this puts it on the screen at the screen's own resolution and crisps up the detail. */
+class Sharp {
+  constructor(samples) {
+    const t = this.rt = new THREE.WebGLRenderTarget(4, 4, { samples, type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace }); t.isXRRenderTarget = true; t.texture.internalFormat = 'RGBA8'; // tells three to finish the colours in the materials, as it does for the screen, and to store them as they are
+    this.u = { tD: { value: t.texture }, uE: { value: new THREE.Vector2() }, uBoost: { value: 0 } };
+    this.quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform sampler2D tD; uniform vec2 uE; uniform float uBoost; varying vec2 vUv;
+      void main(){ vec3 c=texture2D(tD,vUv).rgb,a=texture2D(tD,vUv+vec2(uE.x,0.)).rgb,b=texture2D(tD,vUv-vec2(uE.x,0.)).rgb,d=texture2D(tD,vUv+vec2(0.,uE.y)).rgb,e=texture2D(tD,vUv-vec2(0.,uE.y)).rgb;
+        vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e))),k=sqrt(clamp(min(lo,1.-hi)/max(hi,vec3(.02)),0.,1.))*-.17; c=clamp((c+(a+b+d+e)*k)/(1.+4.*k),lo-.03,hi+.03);
+        if(uBoost>.01){ vec2 q=vUv-vec2(.5,.45); float r=dot(q,q); vec3 s=c; for(int i=1;i<4;i++) s+=texture2D(tD,vUv-q*uBoost*r*.2*float(i)/3.).rgb; c=s/4.; } gl_FragColor=vec4(c,1.); }` }));
+  }
+  setSize(w, h) { this.rt.setSize(w, h); this.u.uE.value.set(1 / w, 1 / h); }
+  render(r, scene, camera, boost) { r.setRenderTarget(this.rt); r.clear(); r.render(scene, camera); this.u.uBoost.value = boost; r.setRenderTarget(null); this.quad.render(r); }
+  dispose() { this.rt.dispose(); this.quad.material.dispose(); this.quad.dispose(); }
+}
+
 export class Gfx {
   constructor(canvas, quality = 'high') {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, alpha: false, powerPreference: 'high-performance' });
     r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(62, 1, .25, 14000);
     const s = this.sun = new THREE.DirectionalLight('#fff', 3); s.castShadow = true; s.shadow.bias = -.0004; s.shadow.normalBias = .05; this.scene.add(s, s.target);
@@ -46,18 +63,21 @@ export class Gfx {
       vertexShader: 'uniform mat4 uI,uC; varying vec3 vD; void main(){ vec4 p=uI*vec4(position.xy,1.,1.); vD=(uC*vec4(p.xyz/p.w,0.)).xyz; gl_Position=vec4(position.xy,1.,1.); }',
       fragmentShader: 'uniform sampler2D tS; varying vec3 vD; void main(){ vec3 d=normalize(vD); gl_FragColor=vec4(texture2D(tS,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5)).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' }));
     this.sky.frustumCulled = false; this.sky.renderOrder = 9; this.sky.matrixAutoUpdate = false; this.scene.add(this.sky); this.sky.onBeforeRender = (_r, _s, cam) => { const u = this.sky.material.uniforms; u.uI.value.copy(cam.projectionMatrixInverse); u.uC.value.copy(cam.matrixWorld); this.sky.material.uniformsNeedUpdate = true; };
+    // Nearest scenery first, so what it hides is never shaded. (Chunks hold world coordinates, so three's own depth sort sees them all at the same place.)
+    const cp = this.camera.position, near = o => { const g = o.geometry.boundingSphere; if (!g || o.isInstancedMesh) return 0; const m = o.matrixWorld.elements; return Math.hypot(g.center.x + m[12] - cp.x, g.center.z + m[14] - cp.z) - g.radius * .7; };
+    r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || (a.object.isInstancedMesh || b.object.isInstancedMesh ? a.z - b.z : near(a.object) - near(b.object)) || a.id - b.id);
     this.sunDir = new THREE.Vector3(.5, .6, .3).normalize(); this.scene.fog = new THREE.FogExp2('#b9cde0', .0002); this.setQuality(quality); addEventListener('resize', () => this.resize());
   }
   setQuality(q) {
-    this.quality = q; const Q = { low: [1.1, 1024, 0, 0, 90], medium: [1.5, 2048, 0, 0, 110], high: [2, 3072, 1, 1, 130] }[q]; this.Q = Q; const s = this.sun.shadow; s.mapSize.set(Q[1], Q[1]); s.map?.dispose(); s.map = null; const d = Q[4] / 2; Object.assign(s.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 420 }); s.camera.updateProjectionMatrix();
+    this.quality = q; const Q = { low: [1.1, 1024, 0, 0, 90, 1.25], medium: [+(DEV.get('pr') || 1.5), 2048, 0, 0, 110, 2], high: [2, 3072, 1, 1, 130, 2] }[q]; this.Q = Q; const s = this.sun.shadow; s.mapSize.set(Q[1], Q[1]); s.map?.dispose(); s.map = null; const d = Q[4] / 2; Object.assign(s.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 420 }); s.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, Q[0])); this.composer?.dispose();
-    for (const p of this.composer?.passes || []) p.dispose?.(); this.composer = null; this._fog(); if (q !== 'high') { this.resize(); return; }
+    for (const p of this.composer?.passes || []) p.dispose?.(); this.composer = null; this.sharp?.dispose(); this.sharp = null; this._fog(); if (q !== 'high') { this.sharp = new Sharp(+(DEV.get('aa') ?? (q === 'low' ? 0 : 2))); this.setScale(1); return; }
     const c = this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })); c.addPass(new ScenePass(this.scene, this.camera, { samples: 4, ao: !!Q[3] }));
     if (Q[2]) c.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .5, 1.05)); c.addPass(new OutputPass()); this.grade = new ShaderPass(Grade); c.addPass(this.grade); this.resize();
   }
   /** .8..1: share of the normal render resolution (kept up to date by main.js so the frame rate holds). */
-  setScale(k) { this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.Q[0]) * k); this.resize(); }
-  resize() { const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  setScale(k) { this.k = k; const full = Math.min(devicePixelRatio, this.Q[0]); this.renderer.setPixelRatio(this.sharp ? Math.min(devicePixelRatio, +(DEV.get('out') ?? this.Q[5])) : full * k); this.resize(); }
+  resize() { const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); if (this.sharp) { const p = Math.min(devicePixelRatio, this.Q[0]) * (this.k || 1); this.sharp.setSize(Math.round(w * p), Math.round(h * p)); } if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   async setWeather(name) {
     const W = WEATHER[name]; this.weather = name; const t = await loadSky(name); this.sunDir.fromArray(W.dir); // where the sun is in the photo, so light, shadows and sky agree
     t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(this.renderer); this.env?.dispose(); this.env = pm.fromEquirectangular(t); pm.dispose(); this.sky.material.uniforms.tS.value?.dispose(); this.sky.material.uniforms.tS.value = t; this.scene.environment = this.env.texture; this.scene.environmentIntensity = W.env; this.sun.color.set(W.sun); this.sun.intensity = W.int; this.renderer.toneMappingExposure = W.exp; this.scene.fog.density = W.dens * .75; this._fog();
@@ -66,5 +86,5 @@ export class Gfx {
   focus(p) { // shadow box follows p, snapped to texels so edges don't crawl
     const s = this.sun, d = this.Q[4], tx = d / this.Q[1], z = this.sunDir, x = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), z).normalize(), y = new THREE.Vector3().crossVectors(z, x), a = Math.round(p.dot(x) / tx) * tx, b = Math.round(p.dot(y) / tx) * tx; s.target.position.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, p.dot(z)); s.position.copy(s.target.position).addScaledVector(z, 200); s.target.updateMatrixWorld(); s.updateMatrixWorld();
   }
-  render(t = 0, boost = 0) { this.renderer.info.reset(); if (!this.composer) { this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.camera); return; } this.grade.uniforms.uTime.value = t % 10; this.grade.uniforms.uBoost.value = boost; this.composer.render(); }
+  render(t = 0, boost = 0) { this.renderer.info.reset(); if (this.sharp) { this.sharp.render(this.renderer, this.scene, this.camera, boost); return; } this.grade.uniforms.uTime.value = t % 10; this.grade.uniforms.uBoost.value = boost; this.composer.render(); }
 }
