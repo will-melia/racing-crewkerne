@@ -48,7 +48,7 @@ export class World {
     for (let c = 0; c < gw * gw; c++) cnt[c + 1] += cnt[c];
     const list = this.cellList = new Int32Array(cnt[gw * gw]), pos = cnt.slice(); this.cellStart = cnt;
     for (let q = 0; q < N; q++) cells(q, c => { list[pos[c]++] = q; });
-    this._q = []; this._lat = new Map();
+    this._q = []; this._q2 = []; this._lat = new Map();
   }
 
   /** All roads near a point: array of {e, i, t, d (m from centre line), side (-1 left/+1 right of a->b), y}, nearest segment per edge.
@@ -69,9 +69,10 @@ export class World {
     if (out.length > n) out.length = n; return out;
   }
 
-  /** Terrain height with road cuttings/embankments applied (sits just under the tarmac on roads). */
+  /** Terrain height with road cuttings/embankments applied (sits just under the tarmac on roads).
+   *  Has its own list for roadsNear: it can run in the middle of someone else's roadsNear loop. */
   carved(x, z) {
-    const b = this.baseHeight(x, z), rs = this.roadsNear(x, z); let wm = 0, sw = 0, sy = 0, low = 0;
+    const b = this.baseHeight(x, z), q0 = this._q; this._q = this._q2; const rs = this.roadsNear(x, z); this._q = q0; let wm = 0, sw = 0, sy = 0, low = 0;
     for (const r of rs) { if (r.e.bridge) continue; const k = r.d - r.e.hw, w = 1 - sm(2.6, 11, k); if (w <= 0) continue;
       const q = w * w / ((Math.max(0, k) + .4) ** 2); sw += q; sy += q * r.y; if (w > wm) wm = w; low = Math.max(low, 1 - sm(1.4, 2.6, k)); }
     return wm ? b + (sy / sw - b) * wm - .15 * low : b;

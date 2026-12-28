@@ -30,7 +30,7 @@ export class Chunks {
       if (!this.cur) { const j = this.jobs.shift(); if (!j) break; if (this.live.get(j.k)?.lod === j.lod) continue; this.cur = this._run(new Chunk(j.cx, j.cz, j.lod)); this.curKey = j.k; }
       if (this.cur.next().done) this.cur = undefined;
     }
-    for (const p of this.providers) p.update?.(px, pz);
+    for (const p of this.providers) p.update?.(px, pz, this.live);
   }
   * _run(c) {
     c.world = this.world;

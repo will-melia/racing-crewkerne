@@ -35,7 +35,7 @@ const VIEW = { low: { near: 130, far: 520 }, medium: { near: 180, far: 640 }, hi
 
 let world, gfx, chunks, terrain, providers, finder, every, maps, cam, hud, menu, fx, model, car, race = null;
 let props, debris;
-let paused = false, screen = '', t = 0, busy = true, orbit = 0, shown = {}, cut = null, ending = 0;
+let paused = false, screen = '', t = 0, busy = true, orbit = 0, shown = {}, ending = 0;
 const audio = new Audio(), input = new Input(window);
 
 menu = new Menu(document.body, { on: {
@@ -88,7 +88,7 @@ const weather = async name => { const w = S.weather === 'auto' ? name || 'sunny'
 
 async function go(make, text) { // shared by races and roaming: tear down, build, stream the scenery in, then hand over the controls
   if (busy) return; busy = true; ending = 0; audio.pause(true); hud.show(false); race?.dispose(); race = null; world.closed = null; fx.clear(); await step(0, text);
-  try { await make(); debris.clear(); model.repair?.(); props.refreshCars(chunks); await chunks.warm(car.pos.x, car.pos.z, p => menu.loading(.1 + p * .85, text)); await texturesReady(); car.apply(model); cam.snap(car); terrain.setCut(0, 0, 0); cut = null; gfx.renderer.compile(gfx.scene, gfx.camera); }
+  try { await make(); debris.clear(); model.repair?.(); props.refreshCars(chunks); await chunks.warm(car.pos.x, car.pos.z, p => menu.loading(.1 + p * .85, text)); await texturesReady(); car.apply(model); cam.snap(car); gfx.renderer.compile(gfx.scene, gfx.camera); }
   finally { busy = false; }
   menu.hide(); hud.show(true); input.setEnabled(true); input.clear(); paused = false; audio.pause(false); last = performance.now();
 }
@@ -140,7 +140,6 @@ function frame(dt, inp) {
   else if (!race) menuCamera(dt);
   menu.pos = { x: car.pos.x, z: car.pos.z, yaw: car.yaw };
   const c = gfx.camera.position, fly = race?.state === 'intro'; ahead.x = fly ? c.x : car.pos.x + car.vel.x * 1.6; ahead.z = fly ? c.z : car.pos.z + car.vel.z * 1.6; chunks.update(ahead.x, ahead.z, race?.hold ? 8 : 3.5);
-  if (!chunks.pending) cut = { x: ahead.x, z: ahead.z }; if (cut) terrain.setCut(cut.x, cut.z, Math.max(0, chunks.far - 375));
   for (const p of providers) p.animate?.(t, dt, gfx.camera);
   gfx.focus(race ? car.pos : car.pos); gfx.render(t, car.nitroOn && race ? 1 : 0);
 }

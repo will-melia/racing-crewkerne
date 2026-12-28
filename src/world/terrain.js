@@ -37,14 +37,16 @@ function aprons(g, w, x0, z0, size, s) {
 }
 export function roadsIn(w, x0, z0, x1, z1) { const s = new Set(), C = 32, h = w.meta.half, gw = w.gw, c = v => Math.min(gw - 1, Math.max(0, Math.floor((v + h) / C))); for (let j = c(z0); j <= c(z1); j++) for (let i = c(x0); i <= c(x1); i++) for (let k = w.cellStart[j * gw + i]; k < w.cellStart[j * gw + i + 1]; k++) s.add(w.seg.e[w.cellList[k]]); return [...s].map(i => w.edges[i]); }
 
+const LIVE = 72, SINK = 40; // chunks across the map (with a margin), metres the coarse ground drops by
 const HEAD = `uniform sampler2D tGrass,tSoil,tGrassN; varying vec3 vWp;\n`;
-export function groundMaterial(map, cut) {
-  const m = new THREE.MeshLambertMaterial({ map }); m.userData.perChunk = !cut;
+/** live: which chunks are built (1 texel each). The coarse map-wide ground drops out of sight under those, so it can never bury the detailed ground. */
+export function groundMaterial(map, live) {
+  const m = new THREE.MeshLambertMaterial({ map }); m.userData.perChunk = !live;
   m.onBeforeCompile = s => {
-    s.uniforms.tGrass = { value: tex('grass') }; s.uniforms.tSoil = { value: tex('soil') }; s.uniforms.tGrassN = { value: tex('grass', 'nor') }; if (cut) s.uniforms.uCut = cut;
+    s.uniforms.tGrass = { value: tex('grass') }; s.uniforms.tSoil = { value: tex('soil') }; s.uniforms.tGrassN = { value: tex('grass', 'nor') }; if (live) { s.uniforms.tLive = { value: live }; s.vertexShader = `uniform sampler2D tLive; float built(vec2 p){ return texelFetch(tLive,ivec2(floor(p/${CHUNK}.))+${LIVE / 2},0).r; }\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed.y-=${SINK}.*step(.5,min(min(built(position.xz+1.),built(position.xz-1.)),min(built(position.xz+vec2(1.,-1.)),built(position.xz+vec2(-1.,1.)))));`); }
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = HEAD + (cut ? 'uniform vec3 uCut;\n' : '') + s.fragmentShader.replace('#include <map_fragment>', `
-      ${cut ? 'if(distance(vWp.xz,uCut.xy)<uCut.z) discard;' : ''}
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <map_fragment>', `
       vec3 mc=texture2D(map,vMapUv).rgb; vec2 wp=vWp.xz; float dist=length(vWp-cameraPosition);
       float gw=smoothstep(-.02,.05,mc.g-max(mc.r*.92,mc.b)); float nearK=1.-smoothstep(30.,220.,dist);
       vec3 g1=texture2D(tGrass,wp*.42).rgb/vec3(${avg('grass').join()}), g2=texture2D(tGrass,mat2(.8,.6,-.6,.8)*wp*.061).rgb/vec3(${avg('grass').join()});
@@ -57,7 +59,7 @@ export function groundMaterial(map, cut) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 nm=texture2D(tGrassN,vWp.xz*.42).xyz*2.-1.; float k=1.-smoothstep(10.,70.,length(vWp-cameraPosition)); vec3 wn=normalize(vec3(nm.x,1.8,-nm.y)); normal=normalize(normal+(viewMatrix*vec4(wn-vec3(0.,1.,0.),0.)).xyz*.55*k); }`);
   };
-  m.customProgramCacheKey = () => 'ground' + (cut ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'ground' + (live ? 1 : 0); return m;
 }
 
 const idxCache = {};
@@ -83,7 +85,11 @@ export class Terrain {
     for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const x = i * S - h, z = j * S - h; const wood = world.areaAt(x, z) === 'wood'; pos.set([x, world.baseHeight(x, z) + (wood ? 9 : 0), z], k * 3); uv.set([i / (n - 1), j / (n - 1)], k * 2); if (i && j) v.push(k - n - 1, k - 1, k - n, k - n, k - 1, k); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(v); g.computeVertexNormals();
     const px = 4096, cv = new OffscreenCanvas(px, px); paintGround(cv.getContext('2d'), world, -h, -h, 2 * h, px, true); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
-    this.cut = { value: new THREE.Vector3(0, 0, 0) }; const m = this.farMesh = new THREE.Mesh(g, groundMaterial(t, this.cut)); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
+    this.live = new THREE.DataTexture(new Uint8Array(LIVE * LIVE), LIVE, LIVE, THREE.RedFormat); this.live.needsUpdate = true; const m = this.farMesh = new THREE.Mesh(g, groundMaterial(t, this.live)); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
   }
-  setCut(x, z, r) { this.cut.value.set(x, z, r); }
+  /** Called after every streaming step with the chunks that are on show. */
+  update(px, pz, live) {
+    const d = this.live.image.data, o = LIVE / 2; let same = live.size === this.n; if (same) for (const c of live.values()) if (!d[(c.cz + o) * LIVE + c.cx + o]) { same = false; break; } if (same) return;
+    d.fill(0); for (const c of live.values()) d[(c.cz + o) * LIVE + c.cx + o] = 255; this.n = live.size; this.live.needsUpdate = true;
+  }
 }
