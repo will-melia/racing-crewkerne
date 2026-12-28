@@ -19,7 +19,7 @@ export class ChaseCam {
     this.lead = cut ? 0 : lerp(this.lead, v.speed < 0 ? 0 : clamp(clamp(v.yawRate, -1.8, 1.8) * lerp(.15, .09, k), -.26, .26), ease(5, dt)); this.push = cut ? 0 : lerp(this.push, nit, ease(3.5, dt)); // looks into the turn, but stays calm for small corrections
     if (m.trackside) return this._trackside(dt, v, cut);
     if (m.fixed) {
-      const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw); this.y = cut || Math.abs(this.y - p.y) > 1 ? p.y : this.y + v.vel.y * dt + (p.y - this.y - v.vel.y * dt) * ease(22, dt); const f = lookBack ? -(m.f + .6) : m.f, h = m.h + (lookBack ? .25 : 0), pt = v.pitch;
+      const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw); this.y = cut || Math.abs(this.y - p.y) > 1 ? p.y : this.y + v.vel.y * dt + (p.y - this.y - v.vel.y * dt) * ease(22, dt); const eye = m.name === 'bonnet' && v.T?.d.eye, F = eye ? eye[0] : m.f + (m.name === 'bumper' ? Math.max(0, (v.T?.len || 4.2) - 4.2) * .525 : 0), f = lookBack ? -(F + .6) : F, h = (eye ? eye[1] : m.h) + (lookBack ? .25 : 0), pt = v.pitch; // big cars bring their own bonnet view
       this.pos.set(p.x + sy * f, this.y + h + f * Math.sin(pt), p.z - cy * f); this.slope = cut ? pt : lerp(this.slope, pt, ease(14, dt)); const yw = lookBack ? v.yaw + Math.PI : v.yaw + v.slipAngle * .12 * sat(sp / 8) + this.lead * .5, pp = (lookBack ? -1 : 1) * this.slope + m.pitch; this.tilt = lerp(this.tilt, v.roll * .7 * (lookBack ? -1 : 1), cut ? 1 : ease(12, dt));
       this.look.set(this.pos.x + Math.sin(yw) * Math.cos(pp) * 10, this.pos.y + Math.sin(pp) * 10, this.pos.z - Math.cos(yw) * Math.cos(pp) * 10); return this._place(dt, v, m.fov + 13 * k * k + nit * 8, .6, cut, -this.tilt);
     }
