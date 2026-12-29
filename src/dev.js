@@ -9,4 +9,4 @@ const ch = new Chunks(gfx.scene, world, prov, { far: num('far', 900) }); let x =
 const look = (X, Z, h, yaw, pitch = 0) => { x = X; z = Z; cam.position.set(X, world.heightAt(X, Z) + h, Z); cam.rotation.set(pitch * Math.PI / 180, -yaw * Math.PI / 180, 0, 'YXZ'); };
 look(x, z, num('h', 2), num('yaw', 0), num('pitch', 0)); await ch.warm(x, z); await texturesReady(); let t = 0;
 const frame = () => { t += .016; const f = new THREE.Vector3(); cam.getWorldDirection(f); gfx.focus(cam.position.clone().addScaledVector(f, 35)); for (const p of prov) p.animate?.(t, .016, cam); gfx.render(t); }; for (let i = 0; i < 3; i++) frame();
-window.dev = { world, ch, gfx, look, frame, THREE }; window.READY = true; const loop = () => { frame(); if (P.has('live')) requestAnimationFrame(loop); }; loop();
+window.dev = { world, ch, gfx, prov, look, frame, THREE }; window.READY = true; const loop = () => { frame(); if (P.has('live')) requestAnimationFrame(loop); }; loop();

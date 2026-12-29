@@ -16,7 +16,8 @@ const vnoise = (x, z, s = 0) => { const i = Math.floor(x), j = Math.floor(z), u 
 const mixHex = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 // the film-like grade darkens and saturates greens, so leaf colours start a little paler to end up natural on screen
 const soften = (hex, k = .27, g = 1.08) => { const c = new THREE.Color(hex), l = c.r * .3 + c.g * .6 + c.b * .1; return '#' + c.setRGB((c.r + (l - c.r) * k) * g, (c.g + (l - c.g) * k) * g, (c.b + (l - c.b) * k) * g).getHexString(); };
-const PAVE = 1.75, pav = e => hasPavement(e) ? PAVE : 0;
+// CLEAR: nothing may hang lower than this over a road (metres). KINDS: the number of tree models in SPEC.
+const CLEAR = 5.5, KINDS = 9, PAVE = 1.75, pav = e => hasPavement(e) ? PAVE : 0;
 
 // ---------------------------------------------------------------- leaf textures, painted once: colour+alpha and normals, one array layer each
 function paintLayers(hedgeHex) {
@@ -85,8 +86,8 @@ const HEDGE_V = (card, mid) => `attribute vec3 off; attribute vec3 uvl; attribut
 const TREE_V = `attribute vec3 uvl; attribute vec2 sh; attribute vec4 iT,iU;\n#define CODE float st=floor(iU.x/10.), ro=iU.x-10.*st, c=cos(ro),s=sin(ro); vec3 p=position*iT.w; p.xz*=st*.01; p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); Nn=normalize(vec3(normal.x*c+normal.z*s,normal.y,-normal.x*s+normal.z*c)); \\
   float ph=dot(iT.xz,vec2(.13,.17)), k=p.y*.075; p.xz+=k*k*.09*vec2(sin(uT*1.1+ph)+.5*sin(uT*2.3+ph*2.),cos(uT*.9+ph)); p+=sh.y*.05*vec3(sin(uT*3.1+p.x*2.+ph),sin(uT*2.7+p.z*3.),cos(uT*2.9+p.y*2.)); \\
   float D=iU.z*uDq; vF=1.-smoothstep(D-12.,D,distance(uCam.xz,iT.xz)); P=iT.xyz+(vF>0.?p:vec3(0.)); vU=uvl; vS=sh.x; vC=uvl.z<.5?vec3(1.):tint(iU.w); vR=vec3(0.);\n`;
-const IMP_V = `uniform vec2 uSp[6]; attribute vec4 iT,iU;\n#define CODE vec2 d=uCam.xz-iT.xz; float l=length(d); d/=l; float D=iU.z*uDq; vF=smoothstep(D-12.,D,l); vec2 S=uSp[int(iU.y)]*iT.w*(vF>0.?smoothstep(uFar,uFar-70.,l):0.); float st=floor(iU.x/10.), ro=iU.x-10.*st; S.x*=st*.01; \\
-  vR=vec3(d.y,0.,-d.x); P=iT.xyz+vR*position.x*S.x+vec3(0.,position.y*S.y,0.); Nn=vec3(d.x,0.,d.y); vU=vec3((floor(fract(ro*3.7)*4.)+position.x+.5)/4.,(iU.y+position.y)/6.,0.); vC=tint(iU.w); vS=1.;\n`;
+const IMP_V = `uniform vec2 uSp[${KINDS}]; attribute vec4 iT,iU;\n#define CODE vec2 d=uCam.xz-iT.xz; float l=length(d); d/=l; float D=iU.z*uDq; vF=smoothstep(D-12.,D,l); vec2 S=uSp[int(iU.y)]*iT.w*(vF>0.?smoothstep(uFar,uFar-70.,l):0.); float st=floor(iU.x/10.), ro=iU.x-10.*st; S.x*=st*.01; \\
+  vR=vec3(d.y,0.,-d.x); P=iT.xyz+vR*position.x*S.x+vec3(0.,position.y*S.y,0.); Nn=vec3(d.x,0.,d.y); vU=vec3((floor(fract(ro*3.7)*4.)+position.x+.5)/4.,(iU.y+position.y)/${KINDS}.,0.); vC=tint(iU.w); vS=1.;\n`;
 const GRASS_V = `attribute vec4 gP,gQ,gC;\n#define CODE float f=smoothstep(40.,26.,distance(uCam.xz,gP.xz)), c=cos(gQ.x),s=sin(gQ.x); vec2 q=vec2(position.x*c+position.z*s,-position.x*s+position.z*c)*gQ.z*min(1.,f*2.); float h=position.y*gP.w*f; \\
   P=gP.xyz+vec3(q.x,h,q.y)+position.y*position.y*gP.w*.16*vec3(sin(uT*1.7+gP.x*.35+gP.z*.2)+gQ.w,0.,cos(uT*1.3+gP.z*.4)); Nn=normalize(vec3(q.x*.5,1.,q.y*.5)); vU=vec3(normal.x*.94+.5,1.-position.y*.97,gQ.y); vC=gC.rgb; vS=mix(gC.w,1.12,position.y); vF=1.; vR=vec3(0.);\n`;
 const HEAD_F = 'uniform sampler2DArray tA,tN; uniform sampler2D tI,tJ; varying vec3 vU,vC,vR; varying float vS,vF;\n';
@@ -161,6 +162,12 @@ const SPEC = [
   { H: 17, R: 3.7, base: .8, tr: .3, layer: L.fir },
   { H: 4.8, R: 2.5, base: 1, tr: .11, lobes: 9, cards: 9, cs: .96, layer: L.thorn, e: f => Math.sin(Math.PI * clamp(f * .8 + .14)) ** .55, rise: .45 },
   { H: 3.1, R: 1.9, base: -.3, tr: 0, lobes: 7, cards: 8, cs: .95, layer: L.lime, twig: 1, e: f => Math.sqrt(1 - f * f * .75), rise: .5 }];
+// Oak, ash and lime as they grow beside a lane: a long bare trunk and the whole crown high up, clear of passing lorries.
+for (const k of [0, 1, 2]) SPEC.push({ ...SPEC[k], H: 17, R: SPEC[k].R * .92, base: 8.2, lobes: SPEC[k].lobes + 3, tr: SPEC[k].tr * 1.1, rise: .75 });
+// which of those stands in for each kind that would hang over a road (the last three are themselves)
+const LIFT = [6, 7, 8, 7, 6, 8, 6, 7, 8];
+/** How far the leaves and twigs of a model reach out from the trunk, and how close to the ground they come. */
+const extent = m => { const p = m.attr.position.array, u = m.attr.uvl.array; let reach = 0, low = 1e9; for (let i = 0; i < p.length; i += 3) if (u[i + 2] !== L.bark) { reach = Math.max(reach, Math.hypot(p[i], p[i + 2])); low = Math.min(low, p[i + 1]); } return { reach, low }; };
 function treeModel(S, seed) {
   const g = bag(); let sd = 0; const R = (a, b) => a + rnd(++sd, seed) * (b - a);
   const tube = (pts, rad, sides, ao) => { const o = g.p.length / 3; let len = 0; pts.forEach((p, j) => { const t = (pts[j + 1] || p).clone().sub(pts[j - 1] || p).normalize(), x = Math.abs(t.y) > .9 ? V(1, 0, 0) : V(0, 1, 0), A = x.cross(t).normalize(), B = t.clone().cross(A); if (j) len += p.distanceTo(pts[j - 1]);
@@ -186,7 +193,7 @@ function treeModel(S, seed) {
 
 /** Photographs each tree model from 4 sides into one atlas (colour, normals) for the distant billboards. */
 function bakeTrees(renderer, models, tA, sizes) {
-  const T = 320, rt = () => new THREE.WebGLRenderTarget(4 * T, 6 * T, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), out = [rt(), rt()], sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ac = renderer.autoClear, old = renderer.getRenderTarget();
+  const T = 320, rt = () => new THREE.WebGLRenderTarget(4 * T, KINDS * T, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), out = [rt(), rt()], sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ac = renderer.autoClear, old = renderer.getRenderTarget();
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tA: { value: tA }, uN: { value: 0 } }, vertexShader: 'attribute vec3 uvl; attribute vec2 sh; varying vec3 vU,vN; varying float vS; void main(){ vU=uvl; vS=sh.x; vN=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `uniform sampler2DArray tA; uniform float uN; varying vec3 vU,vN; varying float vS; void main(){ ${MIP} vec4 t=texture(tA,vec3(vU.xy,floor(vU.z+.5))); if(t.a*(1.+mip*.3)<.4) discard; gl_FragColor=uN>.5?vec4(normalize(vN)*.5+.5,1.):vec4(sqrt(t.rgb*vS),1.); }` });
   renderer.autoClear = false; renderer.setClearColor(0, 0); // transparent black: the billboard shader divides by alpha again
@@ -222,7 +229,7 @@ export class Nature {
     this.name = 'nature'; this.maxLod = 1; Object.assign(this, { scene, w: world, gfx }); const st = world.style || {}, sh = st.hedge || {};
     const [tA, tN] = paintLayers(sh.sunlit ? mixHex(sh.shaded || '#33421f', sh.sunlit, .62) : '#56683a'); this.hLane = [1.5, Math.max(3.6, sh.laneHeight?.[1] || 0)]; this.hClip = sh.clippedHeight || [1.1, 2]; this.vergeCol = new THREE.Color(st.verge?.grass || '#6b8038').lerp(new THREE.Color('#75803f'), .6);
     const sizes = SPEC.map(s => [s.R * 2.9, s.H * 1.09]), U = this.U = { uT: { value: 0 }, uCam: { value: V(0, 0, 0) }, uR: { value: new THREE.Vector2(85, 120) }, uM: { value: new THREE.Vector2(130, 170) }, uDq: { value: 1 }, uFar: { value: FAR }, uSp: { value: sizes.map(s => new THREE.Vector2(...s)) }, tA: { value: tA }, tN: { value: tN }, tI: { value: null }, tJ: { value: null } };
-    this.models = SPEC.map((s, i) => geoOf(treeModel(s, 31 + i))); [U.tI.value, U.tJ.value] = bakeTrees(gfx.renderer, this.models, tA, sizes);
+    this.models = SPEC.map((s, i) => geoOf(treeModel(s, 31 + i))); this.ext = this.models.map(extent); [U.tI.value, U.tJ.value] = bakeTrees(gfx.renderer, this.models, tA, sizes);
     this.mBody = foliage(U, 'body', HEDGE_V(false), { solid: true, trans: .12, bump: 1.1 }); this.mCard = foliage(U, 'card', HEDGE_V(true)); this.mMid = foliage(U, 'mid', HEDGE_V(true, true)); this.mTree = foliage(U, 'tree', TREE_V, { trans: .4 }); this.mImp = foliage(U, 'imp', IMP_V, { imp: true, trans: .3 }); this.mGrass = foliage(U, 'grass', GRASS_V, { trans: .12, bump: .5 });
     this.gBody = [hedgeBody(1, PROF), hedgeBody(1, PROF1)]; this.gImp = { attr: { position: new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3), normal: new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3) }, index: new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1) };
     this.mWall = pbr('hamstone', { color: '#c9ab74', vertexColors: true, roughness: .97 }); this.mFence = pbr('bark', { color: '#7b7060', vertexColors: true }); this.mRail = pbr('gravel', { color: '#8b8379', vertexColors: true }); this.mWater = this._waterMat();
@@ -282,12 +289,23 @@ export class Nature {
   /** Slides a point off any road so that something `h` wide each way fits; false if it sits in the middle of one. Result in this._o. */
   _off(x, z, h) { for (let it = 0; it < 4; it++) { let b = null, bk = 1e9; for (const r of this.w.roadsNear(x, z)) { if (r.e.bridge) continue; const k = r.d - r.e.hw - pav(r.e) - h - .3; if (k < bk) { bk = k; b = r; } } if (!b || bk >= -.01) { this._o[0] = x; this._o[1] = z; return true; } if (it === 3 || b.d < b.e.hw * .55) return false; const e = b.e, px = lerp(e.x[b.i], e.x[b.i + 1], b.t), pz = lerp(e.z[b.i], e.z[b.i + 1], b.t), s = (b.d - bk + .02) / b.d; x = px + (x - px) * s; z = pz + (z - pz) * s; } return false; }
 
+  /** Keeps the roads clear overhead. A tree whose leaves would hang low over one is swapped for a high-crowned one (grown a bit if
+   *  need be); a shrub is drawn in to the verge instead. Returns {sp, s, wide}, or null if it cannot stand there at all. */
+  _trim(x, y, z, sp, s, wide) {
+    let edge = 1e9, road = -1e9; const { reach, low } = this.ext[sp], top = SPEC[sp].H * s;
+    for (const r of this.w.roadsNear(x, z)) { const k = r.d - r.e.hw - .3; if (k >= reach * s * wide || y + top < r.y + .5 || y + low * s >= r.y + CLEAR) continue; edge = Math.min(edge, k); road = Math.max(road, r.y); }
+    if (edge === 1e9) return { sp, s, wide };
+    if (top >= 6.5) { const to = LIFT[sp], need = Math.max(top / SPEC[to].H, (road + CLEAR - y) / this.ext[to].low); if (need < 1.5) return { sp: to, s: need, wide: clamp(wide * s * SPEC[sp].R / (need * SPEC[to].R), .6, 1.5) }; }
+    const w = edge / (reach * s); if (w >= .55) return { sp, s, wide: Math.min(wide, w) };
+    const small = edge / (reach * .55); return small > .45 ? { sp, s: small, wide: .55 } : null;
+  }
+
   // ---- what stands where in a chunk (kept, so a change of detail level costs nothing) -------------------------------
   * _place(cx, cz) {
     while (!this.ready) yield; const K = key(cx, cz), hit = this.cache.get(K); if (hit) return hit; const W = this.w, x0 = cx * CHUNK, z0 = cz * CHUNK, x1 = x0 + CHUNK, z1 = z0 + CHUNK, P = { H: [], T: [], F: [], W: [], rail: [], wet: [] }, bl = this._blds(cx, cz); let t0 = performance.now(); const late = () => performance.now() - t0 > 1.6;
     const open = (x, z, m = 0) => OPENINGS.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + m), guess = (x, z) => this._guess(x, z);
     const inC = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, Y = (x, z) => inC(x, z) ? W.terrainY(x, z) : W.carved(x, z);
-    const tree = (x, z, sp, s, D = 85, room = 1.4) => { if (sp > 3) room = Math.max(room, SPEC[sp].R * s * .8 + .3); if (!inC(x, z) || this._clear(x, z) < room || this._bd(bl, x, z, 2.2 + SPEC[sp].R * s * .45) < 2 + SPEC[sp].R * s * .4) return; put(x, z, sp, s, D, .9 + .2 * rnd(x * 10, z * 10, 5)); }, put = (x, z, sp, s, D, wide) => P.T.push(x, Y(x, z) - .08, z, s, Math.round(wide * 100) * 10 + rnd(x * 10, z * 10, 1) * 6.283, sp, D, rnd(x * 10, z * 10, 2));
+    const tree = (x, z, sp, s, D = 85, room = 1.4) => { if (sp > 3) room = Math.max(room, SPEC[sp].R * s * .8 + .3); if (!inC(x, z) || this._clear(x, z) < room || this._bd(bl, x, z, 2.2 + SPEC[sp].R * s * .45) < 2 + SPEC[sp].R * s * .4) return; put(x, z, sp, s, D, .9 + .2 * rnd(x * 10, z * 10, 5)); }, put = (x, z, sp, s, D, wide) => { const y = Y(x, z) - .08, t = this._trim(x, y, z, sp, s, wide); if (t) P.T.push(x, y, z, t.s, Math.round(t.wide * 100) * 10 + rnd(x * 10, z * 10, 1) * 6.283, t.sp, D, rnd(x * 10, z * 10, 2)); };
     // hedges: pieces between consecutive samples that both exist
     const lay = (n, a, b, at, gate, id) => { const S = []; for (let k = a - 1; k <= b + 1; k++) S.push(k < 0 || k > n ? null : at(k)); const A = k => S[k - a + 1], miss = k => k < 0 || k >= n || !A(k) || !A(k + 1) || !!A(k).f || !!A(k + 1).f || gate(k);
       for (let k = a; k < b; k++) { const p = A(k), q = A(k + 1); if (miss(k)) { if (gate(k)) { const r = A(k + 2); if (gate(k + 1) && p && r && !p.f && !r.f) P.F.push([p.x, p.y, p.z, r.x, r.y, r.z, 2]); } else if (p && q) P.F.push([p.x, p.y, p.z, q.x, q.y, q.z, (p.f || q.f) - 1]); else if (!HR && p && !p.f && p.seen && rnd(id, k, 9) < .55) { const r = [A(k + 2), A(k + 3)].find(v => v && !v.f); if (r) P.F.push([p.x, p.y, p.z, r.x, r.y, r.z, 2]); } continue; }
