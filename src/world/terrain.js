@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HR } from './hedges.js';
 import { CHUNK, LAT, LN, rnd, key, hasPavement } from './world.js';
 import { tex, avg } from './materials.js';
 
@@ -20,7 +21,8 @@ export function paintGround(g, world, x0, z0, size, px, far = false) {
     }
   }
   g.lineCap = g.lineJoin = 'round';
-  for (const l of world.lines) { if (l.kind === 'hedge' || l.kind === 'treerow' || l.kind === 'stream' || l.kind === 'river') { const p = l.p; let hit = false; for (let i = 0; i < p.length; i += 2) if (p[i] > x0 - 40 && p[i] < x0 + size + 40 && p[i + 1] > z0 - 40 && p[i + 1] < z0 + size + 40) { hit = true; break; } if (!hit) continue;
+  if (HR) { g.strokeStyle = '#4d6330'; for (const l of HR.lines(x0 - 40, z0 - 40, x0 + size + 40, z0 + size + 40)) { if (HR.kind[l]) continue; g.beginPath(); for (let i = HR.at[l], a = i; i < HR.at[l + 1]; i++) i > a ? g.lineTo(X(HR.x[i]), Z(HR.z[i])) : g.moveTo(X(HR.x[i]), Z(HR.z[i])); g.lineWidth = Math.max(.6, (far ? 4.5 : HR.w[HR.at[l]] / 10 + .6) * s); g.stroke(); } }
+  for (const l of world.lines) { if (HR && l.kind === 'hedge') continue; if (l.kind === 'hedge' || l.kind === 'treerow' || l.kind === 'stream' || l.kind === 'river') { const p = l.p; let hit = false; for (let i = 0; i < p.length; i += 2) if (p[i] > x0 - 40 && p[i] < x0 + size + 40 && p[i + 1] > z0 - 40 && p[i + 1] < z0 + size + 40) { hit = true; break; } if (!hit) continue;
     g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(X(p[i]), Z(p[i + 1])) : g.moveTo(X(p[0]), Z(p[1])); g.lineWidth = Math.max(.6, (l.kind === 'river' ? 5 : l.kind === 'stream' ? 1.6 : far ? 5 : 3) * s); g.strokeStyle = l.kind === 'river' || l.kind === 'stream' ? '#46513f' : '#4d6330'; g.stroke(); } }
   const es = roadsIn(world, x0 - 12, z0 - 12, x0 + size + 12, z0 + size + 12);
   const road = (e, w, c) => { g.beginPath(); for (let i = 0; i < e.n; i++) i ? g.lineTo(X(e.x[i]), Z(e.z[i])) : g.moveTo(X(e.x[0]), Z(e.z[0])); g.lineWidth = Math.max(.7, w * s); g.strokeStyle = c; g.stroke(); };

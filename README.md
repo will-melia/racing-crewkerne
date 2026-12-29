@@ -11,9 +11,9 @@ A rally racing game on the real streets of Crewkerne, Somerset, and the lanes fi
 If it feels slow, choose Settings > Quality > Low. The game also lowers its render resolution by itself to hold the frame rate.
 
 ## Where the world comes from
-- Roads, names, hedges, land use: OpenStreetMap (ODbL). Checked against Ordnance Survey: every Crewkerne street name in OS OpenMap Local is in the game.
+- Roads, names, land use: OpenStreetMap (ODbL). Checked against Ordnance Survey: every Crewkerne street name in OS OpenMap Local is in the game.
 - Building outlines, woods, water: OS OpenMap Local (Open Government Licence), plus OpenStreetMap.
-- Building shapes and heights, trees and hedges in town: Environment Agency LiDAR (Open Government Licence), through `tools/lidar_buildings.py` and `tools/lidar_nature.py`. Shop names and places: OpenStreetMap, checked by eye.
+- Building shapes and heights, trees, hedges, garden fences and field gates on the whole map: Environment Agency LiDAR (Open Government Licence), through `tools/lidar_buildings.py`, `tools/scan_outlines.py`, `tools/scan_hedges.py` and `tools/lidar_nature.py`, run in that order. Shop names and places: OpenStreetMap, checked by eye.
 - Hills: AWS/Mapzen terrain tiles. Materials and skies: Poly Haven (CC0).
 - Colours and materials per street (`public/data/style.json`): notes made by looking at Google Street View. No Google imagery or map data is included.
 

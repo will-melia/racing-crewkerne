@@ -8,6 +8,7 @@ import { pbr } from './materials.js';
 import { LANDCOL } from './terrain.js';
 import { panel } from './breakables.js';
 import { HEDGES, OPENINGS, groundAt } from './bowdens.js';
+import { HR, FENCE, WALL, GATE } from './hedges.js';
 
 const TS = 512, STEP = 2.5, FAR = 890, LAYERS = ['bark', 'dense', 'sprig', 'clump', 'oak', 'ash', 'lime', 'fir', 'thorn', 'grass', 'parsley', 'nettle', 'ivy', 'dandelion', 'twig'], L = Object.fromEntries(LAYERS.map((n, i) => [n, i]));
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -125,7 +126,15 @@ function hedgeBody(nt, prof) {
   for (const e of [0, 1]) { const o = g.p.length / 3; for (const [a, b, na, nb] of prof) { g.p.push(e, a, b); g.n.push(e * 2 - 1, .2, 0); g.u.push(1, 0, 0); g.s.push(1, 0); g.o.push(0, nb, na); } for (let i = 1; i < m - 1; i++) e ? g.i.push(o, o + i, o + i + 1) : g.i.push(o, o + i + 1, o + i); }
   return geoOf(g, true);
 }
-const PROF = [[-.88, 0, -1, 0], [-1, .52, -1, .45], [-.8, .93, -.7, .8], [0, 1.02, 0, 1], [.8, .93, .7, .8], [1, .52, 1, .45], [.88, 0, 1, .2]], PROF1 = [[-.95, 0, -1, 0], [-1, .75, -1, .5], [-.5, 1, -.3, 1], [.5, 1, .3, 1], [1, .75, 1, .5], [.95, 0, 1, 0]];
+/** For chunks far away: up to five hedge pieces in a row that run straight on become one. */
+function longer(H) {
+  const o = []; for (let i = 0; i < H.length;) { let e = i, x = H[i + 4] - H[i], z = H[i + 6] - H[i + 2]; const l = Math.hypot(x, z) || 1; x /= l; z /= l;
+    while (e + 16 < H.length && e - i < 64) { const n = e + 16, u = H[n + 4] - H[n], v = H[n + 6] - H[n + 2]; if (H[n] !== H[e + 4] || H[n + 2] !== H[e + 6] || u * x + v * z < .96 * Math.hypot(u, v) || Math.abs(H[n + 7] - H[i + 3]) > .9) break; e = n; }
+    if (H[i + 3] < 1.2 && H[e + 7] < 1.2) { i = e + 16; continue; } // low garden hedges can't be made out from there
+    for (let k = 0; k < 16; k++) o.push(H[(k >= 4 && k < 8 || k === 10 || k === 11 ? e : i) + k]); i = e + 16; }
+  return Float32Array.from(o);
+}
+const PROF = [[-.88, 0, -1, 0], [-1, .52, -1, .45], [-.8, .93, -.7, .8], [0, 1.02, 0, 1], [.8, .93, .7, .8], [1, .52, 1, .45], [.88, 0, 1, .2]], PROF1 = [[-1, 0, -1, .1], [-.72, .98, -.6, .8], [.72, .98, .6, .8], [1, 0, 1, .1]];
 /** Leaf cards of one hedge length: ragged clumps that overlap like scales with sprigs, wild plants and grass (near), or a handful of big clumps (mid). */
 function hedgeCards(mid) {
   const g = bag(); let sd = mid ? 500 : 0; const R = (a, b) => a + rnd(++sd, 17) * (b - a);
@@ -224,17 +233,15 @@ export class Nature {
     this.ready = false; this._scanLoad().catch(e => console.warn('nature: no laser scan,', e.message)).then(() => { this.ready = true; });
     this._index(); this._chains(); this._grassInit(scene); this.setQuality(gfx.quality);
   }
-  /** Laser scan: greenery heights on a 2 m grid (this.vg, one square after another) and trees by chunk. Layout: tools/lidar_nature.py. */
+  /** Laser scan: trees by chunk, and this.vg, one bit per 8 m, set where they were left out of the file (deep woods). Layout: tools/lidar_nature.py. */
   async _scanLoad() {
     const j = await (await fetch('./data/canopy.json')).json(), z = Uint8Array.from(atob(j.data), c => c.charCodeAt(0)), raw = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-    const G = 125000, n = j.sq.reduce((a, q) => a + q[2], 0), o = j.sq.length * G, X = new Uint16Array(raw.slice(o, o + 2 * n).buffer), Z = new Uint16Array(raw.slice(o + 2 * n, o + 4 * n).buffer), cov = new Map(), scan = new Map(); let k = 0;
-    j.sq.forEach(([x0, z0, m], i) => { cov.set(Math.round((x0 + 65) / 1000) * 64 + Math.round((z0 + 330) / 1000), { x: x0, z: z0, o: i * G }); for (const e = k + m; k < e; k++) { const x = x0 + X[k] / 10, z = z0 + Z[k] / 10, c = key(Math.floor(x / CHUNK), Math.floor(z / CHUNK)); (scan.get(c) || scan.set(c, []).get(c)).push([x, z, raw[o + 4 * n + k] / 5, raw[o + 5 * n + k] / 10]); } });
+    const n = j.sq.reduce((a, q) => a + q[2], 0), X = new Uint16Array(raw.slice(0, 2 * n).buffer), Z = new Uint16Array(raw.slice(2 * n, 4 * n).buffer), cov = new Map(), scan = new Map(); let k = 0;
+    j.sq.forEach(([x0, z0, m], i) => { cov.set(Math.round((x0 + 65) / 1000) * 64 + Math.round((z0 + 330) / 1000), { x: x0, z: z0, o: 6 * n + i * 1954 }); for (const e = k + m; k < e; k++) { const x = x0 + X[k] / 10, z = z0 + Z[k] / 10, c = key(Math.floor(x / CHUNK), Math.floor(z / CHUNK)); (scan.get(c) || scan.set(c, []).get(c)).push([x, z, raw[4 * n + k] / 5, raw[5 * n + k] / 10]); } });
     Object.assign(this, { vg: raw, cov, scan });
   }
-  /** Measured height of the greenery at a point beside a road or hedge; -1 where nothing was scanned. */
-  veg(x, z) { const s = this.cov?.get(Math.floor((x + 65) / 1000) * 64 + Math.floor((z + 330) / 1000)); if (!s) return -1; const i = (x - s.x) / 2 | 0, j = (z - s.z) / 2 | 0; return (this.vg[s.o + j * 250 + (i >> 1)] >> (i & 1) * 4 & 15) * .4; }
-  /** Height h and distance o of the hedge the laser saw o0..o1 metres to one side of a point, evened out along it (h 0 = none, null = not scanned). */
-  _seen(x, z, nx, nz, o0, o1) { if (this.veg(x, z) < 0) return null; let hs = 0, ws = 0, os = 0, c = 0; for (let a = -4; a <= 4; a += 2) { let m = 0; for (let o = o0; o <= o1; o++) { const v = this.veg(x - nz * a + nx * o, z + nx * a + nz * o); if (v > m) m = v; if (v > .6) { const w = Math.min(v, 2); ws += w; os += w * o; } } hs += Math.min(m, 4.6); if (!a) c = m; } return { h: c < .6 ? 0 : hs / 5, o: ws ? os / ws : o0 }; }
+  /** Did the scan leave the trees at this point to us? */
+  _guess(x, z) { const s = this.cov?.get(Math.floor((x + 65) / 1000) * 64 + Math.floor((z + 330) / 1000)); if (!s) return true; const b = Math.floor((z - s.z) / 8) * 125 + Math.floor((x - s.x) / 8); return (this.vg[s.o + (b >> 3)] >> (b & 7) & 1) === 1; }
   setQuality(q) { this.q = q; const Q = this.Q = QUAL[q] || QUAL.high; this.U.uR.value.set(Q.near[1], Q.near[0]); this.U.uM.value.set(Q.mid * .75, Q.mid); this.U.uDq.value = Q.tree; this.dirty = true; this.gm.visible = this.gPre.visible = Q.grass > 0; this.gKey.fill(1e9); }
   /** Shared model + one interleaved per-instance buffer (vec4s). */
   _inst(model, data, stride, names, dyn) { const g = new THREE.InstancedBufferGeometry(); for (const n in model.attr) g.setAttribute(n, model.attr[n]); g.setIndex(model.index); const b = new THREE.InstancedInterleavedBuffer(data, stride, 1); if (dyn) b.setUsage(THREE.DynamicDrawUsage); names.forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = data.length / stride; g.userData = { shared: true, own: names, buf: b }; return g; }
@@ -248,7 +255,7 @@ export class Nature {
     const W = this.w; this.runs = new Map(); this.grid = new Map(); const steps = { hedge: STEP, wall: 2, fence: STEP, treerow: 8, rail: 4, stream: 5, river: 5 };
     const extra = [], side = (e, z0, z1, x1, out, east) => { const p = []; for (let i = 0; i < e.n; i++) if (e.z[i] > z0 && e.z[i] < z1 && e.x[i] < x1) { const j = Math.min(e.n - 2, i), dx = e.x[j + 1] - e.x[j], dz = e.z[j + 1] - e.z[j], l = Math.hypot(dx, dz) || 1, s = dz > 0 === east ? -1 : 1; p.push(e.x[i] - dz / l * out * s, e.z[i] + dx / l * out * s); } if (p.length > 4) extra.push({ kind: 'wall', p, h: 1.6 }); };
     for (const e of W.edges) if (e.name === 'Barn Close' && e.town) { side(e, 236, 318, -255, e.hw + PAVE + 1.5, false); }
-    [...W.lines, ...extra, ...HEDGES].forEach((l, id) => { const P = l.p, st = steps[l.kind]; if (!st) return; const s = [0]; for (let i = 2; i < P.length; i += 2) s.push(s.at(-1) + Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1])); const len = s.at(-1); if (len < 1) return;
+    [...HR ? W.lines.filter(l => l.kind !== 'hedge' && l.kind !== 'fence') : W.lines, ...extra, ...HEDGES].forEach((l, id) => { const P = l.p, st = steps[l.kind]; if (!st) return; const s = [0]; for (let i = 2; i < P.length; i += 2) s.push(s.at(-1) + Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1])); const len = s.at(-1); if (len < 1) return;
       const n = Math.max(1, Math.round(len / st)), q = new Float32Array(n * 2 + 2); for (let k = 0, i = 0; k <= n; k++) { const d = len * k / n; while (i < s.length - 2 && s[i + 1] < d) i++; const t = clamp((d - s[i]) / (s[i + 1] - s[i] || 1)); q[2 * k] = lerp(P[2 * i], P[2 * i + 2], t); q[2 * k + 1] = lerp(P[2 * i + 1], P[2 * i + 3], t); }
       const o = { id, kind: l.kind, q, n, h: l.h }; this._file(this.runs, o, n, k => [(q[2 * k] + q[2 * k + 2]) / 2, (q[2 * k + 1] + q[2 * k + 3]) / 2]);
       if (l.kind === 'hedge' || l.kind === 'wall') for (let i = 2; i < P.length; i += 2) { const a = [P[i - 2], P[i - 1], P[i], P[i + 1]]; for (let x = Math.floor((Math.min(a[0], a[2]) - 6) / 32); x <= Math.floor((Math.max(a[0], a[2]) + 6) / 32); x++) for (let z = Math.floor((Math.min(a[1], a[3]) - 6) / 32); z <= Math.floor((Math.max(a[1], a[3]) + 6) / 32); z++) { const k = x * 2048 + z; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(a); } } });
@@ -265,41 +272,45 @@ export class Nature {
       const gb = gaps(nb, seq.at(-1)[0]); this._file(this.road, { id: e.id, q, ed, n, len, ga: gaps(na, seq[0][0]), gb: [gb[1], gb[0]] }, n, k => [(q[2 * k] + q[2 * k + 2]) / 2, (q[2 * k + 1] + q[2 * k + 3]) / 2]); }
   }
   _area(x, z) { const w = this.w, h = w.meta.half, l = w.areaCells.get(Math.floor((z + h) / 128) * w.aw + Math.floor((x + h) / 128)); if (l) for (let i = l.length - 1; i >= 0; i--) { const a = l[i]; if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1 && inside(a.p, x, z)) return a; } return null; }
-  _blds(cx, cz) { const out = [], x0 = cx * CHUNK - 32, z0 = cz * CHUNK - 32, x1 = x0 + CHUNK + 64, z1 = z0 + CHUNK + 64; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const b of this.w.bldByChunk.get(key(cx + i, cz + j)) || []) { let a = 1e9, c = 1e9, d = -1e9, e = -1e9; for (let k = 0; k < b.p.length; k += 2) { a = Math.min(a, b.p[k]); d = Math.max(d, b.p[k]); c = Math.min(c, b.p[k + 1]); e = Math.max(e, b.p[k + 1]); } if (a < x1 && d > x0 && c < z1 && e > z0) out.push({ id: b.id, p: b.p, x: b.cx, z: b.cz, house: HOUSE.has(b.kind), x0: a, z0: c, x1: d, z1: e }); } return out; }
+  _blds(cx, cz) { const out = [], x0 = cx * CHUNK - 32, z0 = cz * CHUNK - 32, x1 = x0 + CHUNK + 64, z1 = z0 + CHUNK + 64; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const b of (this.w.bldByChunk.get(key(cx + i, cz + j)) || []).flatMap(b => b.p0 ? [b, { ...b, p: b.p0 }] : [b])) { let a = 1e9, c = 1e9, d = -1e9, e = -1e9; for (let k = 0; k < b.p.length; k += 2) { a = Math.min(a, b.p[k]); d = Math.max(d, b.p[k]); c = Math.min(c, b.p[k + 1]); e = Math.max(e, b.p[k + 1]); } if (a < x1 && d > x0 && c < z1 && e > z0) out.push({ id: b.id, p: b.p, x: b.cx, z: b.cz, house: HOUSE.has(b.kind), x0: a, z0: c, x1: d, z1: e }); } return out; }
   /** Distance to the nearest building (at most m; -1 inside one). */
   _bd(bl, x, z, m) { for (const b of bl) { if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(b.p, x, z)) return -1; const p = b.p; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const dx = p[i] - p[j], dz = p[i + 1] - p[j + 1], t = clamp(((x - p[j]) * dx + (z - p[j + 1]) * dz) / (dx * dx + dz * dz || 1)), d = Math.hypot(x - p[j] - dx * t, z - p[j + 1] - dz * t); if (d < m) m = d; } } return m; }
   /** Metres from the nearest road or pavement edge (negative = on it). */
   _clear(x, z) { let k = 99; for (const r of this.w.roadsNear(x, z)) if (!r.e.bridge) k = Math.min(k, r.d - r.e.hw - pav(r.e)); return k; }
+  /** On a bridge, or within m metres of one? */
+  _bridge(x, z, m) { return this.w.roadsNear(x, z).some(r => r.e.bridge && r.d < r.e.hw + m); }
   /** Slides a point off any road so that something `h` wide each way fits; false if it sits in the middle of one. Result in this._o. */
   _off(x, z, h) { for (let it = 0; it < 4; it++) { let b = null, bk = 1e9; for (const r of this.w.roadsNear(x, z)) { if (r.e.bridge) continue; const k = r.d - r.e.hw - pav(r.e) - h - .3; if (k < bk) { bk = k; b = r; } } if (!b || bk >= -.01) { this._o[0] = x; this._o[1] = z; return true; } if (it === 3 || b.d < b.e.hw * .55) return false; const e = b.e, px = lerp(e.x[b.i], e.x[b.i + 1], b.t), pz = lerp(e.z[b.i], e.z[b.i + 1], b.t), s = (b.d - bk + .02) / b.d; x = px + (x - px) * s; z = pz + (z - pz) * s; } return false; }
 
   // ---- what stands where in a chunk (kept, so a change of detail level costs nothing) -------------------------------
   * _place(cx, cz) {
     while (!this.ready) yield; const K = key(cx, cz), hit = this.cache.get(K); if (hit) return hit; const W = this.w, x0 = cx * CHUNK, z0 = cz * CHUNK, x1 = x0 + CHUNK, z1 = z0 + CHUNK, P = { H: [], T: [], F: [], W: [], rail: [], wet: [] }, bl = this._blds(cx, cz); let t0 = performance.now(); const late = () => performance.now() - t0 > 1.6;
-    const open = (x, z, m = 0) => OPENINGS.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + m), guess = (x, z) => this.veg(x, z) < 0;
+    const open = (x, z, m = 0) => OPENINGS.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + m), guess = (x, z) => this._guess(x, z);
     const inC = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, Y = (x, z) => inC(x, z) ? W.terrainY(x, z) : W.carved(x, z);
     const tree = (x, z, sp, s, D = 85, room = 1.4) => { if (sp > 3) room = Math.max(room, SPEC[sp].R * s * .8 + .3); if (!inC(x, z) || this._clear(x, z) < room || this._bd(bl, x, z, 2.2 + SPEC[sp].R * s * .45) < 2 + SPEC[sp].R * s * .4) return; put(x, z, sp, s, D, .9 + .2 * rnd(x * 10, z * 10, 5)); }, put = (x, z, sp, s, D, wide) => P.T.push(x, Y(x, z) - .08, z, s, Math.round(wide * 100) * 10 + rnd(x * 10, z * 10, 1) * 6.283, sp, D, rnd(x * 10, z * 10, 2));
     // hedges: pieces between consecutive samples that both exist
     const lay = (n, a, b, at, gate, id) => { const S = []; for (let k = a - 1; k <= b + 1; k++) S.push(k < 0 || k > n ? null : at(k)); const A = k => S[k - a + 1], miss = k => k < 0 || k >= n || !A(k) || !A(k + 1) || !!A(k).f || !!A(k + 1).f || gate(k);
-      for (let k = a; k < b; k++) { const p = A(k), q = A(k + 1); if (miss(k)) { if (gate(k)) { const r = A(k + 2); if (gate(k + 1) && p && r && !p.f && !r.f) P.F.push([p.x, p.y, p.z, r.x, r.y, r.z, 2]); } else if (p && q) P.F.push([p.x, p.y, p.z, q.x, q.y, q.z, (p.f || q.f) - 1]); else if (p && !p.f && p.seen && rnd(id, k, 9) < .55) { const r = [A(k + 2), A(k + 3)].find(v => v && !v.f); if (r) P.F.push([p.x, p.y, p.z, r.x, r.y, r.z, 2]); } continue; }
+      for (let k = a; k < b; k++) { const p = A(k), q = A(k + 1); if (miss(k)) { if (gate(k)) { const r = A(k + 2); if (gate(k + 1) && p && r && !p.f && !r.f) P.F.push([p.x, p.y, p.z, r.x, r.y, r.z, 2]); } else if (p && q) P.F.push([p.x, p.y, p.z, q.x, q.y, q.z, (p.f || q.f) - 1]); else if (!HR && p && !p.f && p.seen && rnd(id, k, 9) < .55) { const r = [A(k + 2), A(k + 3)].find(v => v && !v.f); if (r) P.F.push([p.x, p.y, p.z, r.x, r.y, r.z, 2]); } continue; }
         if (Math.hypot(p.x - q.x, p.z - q.z) > 6) continue; const ta = miss(k - 1) ? .55 : 1, tb = miss(k + 1) ? .55 : 1, r = rnd(id, k, 3); P.H.push(p.x, p.y, p.z, p.h * (ta < 1 ? .74 : 1), q.x, q.y, q.z, q.h * (tb < 1 ? .74 : 1), p.nx * p.w * ta, p.nz * p.w * ta, q.nx * q.w * tb, q.nz * q.w * tb, k * STEP, r, p.r, p.t);
         if (r < .026 && p.h > 1.2 && !p.low && !p.seen) tree(p.x + p.nx * .2, p.z + p.nz * .2, r < .009 ? 0 : r < .017 ? 1 : r < .022 ? 4 : 2, .62 + rnd(id, k, 4) * .5, 85, 1); } };
     const shape = (x, z, s) => { const n = clamp((vnoise(x / 80, z / 80, s) - .22) / .56); return { h: lerp(this.hLane[0], this.hLane[1], n * n * (3 - 2 * n)), w: .6 + .3 * vnoise(x / 50, z / 50, s + 1), r: vnoise(x / 60, z / 60, s + 2) < .55 ? .7 : 1.35, t: vnoise(x / 45, z / 45, s + 3) }; };
     for (const { o: c, a, b } of this.road.get(K) || []) for (const sd of [0, 1]) { const sg = sd * 2 - 1, st = c.len / c.n, G = 22, id = c.id * 2 + sd;
       const gate = k => { const g = Math.floor(k / G), at = g * G + 4 + Math.floor(rnd(id, g, 6) * 13); return rnd(id, g, 5) < .4 && (k === at || k === at + 1) && at + 2 < c.n; };
       lay(c.n, a, b, k => { const s = k * st; if (s < c.ga[sd] || c.len - s < c.gb[sd]) return null; const e = W.edges[c.ed[k]], q = c.q, x = q[2 * k], z = q[2 * k + 1], i = Math.max(0, k - 1), j = Math.min(c.n, k + 1); let tx = q[2 * j] - q[2 * i], tz = q[2 * j + 1] - q[2 * i + 1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nx = -tz * sg, nz = tx * sg;
-        const v = shape(x + nx * 60, z + nz * 60, 11), big = e.cls === 'primary' || e.cls === 'trunk' || e.cls === 'trunk_link', o = e.hw + pav(e) + (big ? 2.6 : 1.25) + (big ? 1.4 : .6) * vnoise(x / 40, z / 40, 15) + v.w, X = x + nx * o, Z = z + nz * o, ar = this._area(X + nx * 1.5, Z + nz * 1.5), ki = ar ? ar.kind : '', edge = e.hw + pav(e) + .3, m = this._seen(x, z, nx, nz, edge, edge + 5.5); if (open(x, z, 1) || open(X, Z, 1)) return null;
-        if (e.name === 'Barn Close' && x < -255) return this._barnClose(x, z, nx, nz, sg, v, m, e, bl, Y); if (NOHEDGE.has(ki)) return null;
+        const v = shape(x + nx * 60, z + nz * 60, 11), big = e.cls === 'primary' || e.cls === 'trunk' || e.cls === 'trunk_link', o = e.hw + pav(e) + (big ? 2.6 : 1.25) + (big ? 1.4 : .6) * vnoise(x / 40, z / 40, 15) + v.w, X = x + nx * o, Z = z + nz * o, ar = this._area(X + nx * 1.5, Z + nz * 1.5), ki = ar ? ar.kind : ''; if (open(x, z, 1) || open(X, Z, 1)) return null;
+        if (e.name === 'Barn Close' && x < -255) return this._barnClose(x, z, nx, nz, sg, v, HR && { h: HR.height(x + nx * (e.hw + 2.4), z + nz * (e.hw + 2.4), 2.6) || (nx < 0 ? 2.4 : 0) }, e, bl, Y); if (NOHEDGE.has(ki)) return null;
+        if (HR) { // every hedge is known: a field with nothing beside the road gets post and wire
+          if (e.town || ki !== 'meadow' || e.cls === 'track' || vnoise(x / 60, z / 60, 33) >= .5 || HR.near(X, Z, 5) || this._mapped(X, Z, 4.6) || this._bd(bl, X, Z, 6) < 6 || this._clear(X, Z) < .5) return null; return { x: X, y: Y(X, Z) - .05, z: Z, nx: nx * sg, nz: nz * sg, ...v, f: 1 }; }
         if (e.town && (!OPEN.has(ki) || this._bd(bl, X, Z, 20) < (e.cls === 'residential' ? 18 : 12))) return null;
-        if (m) { const grass = ki === 'meadow' && vnoise(x / 60, z / 60, 33) < .5; if (!m.h && !grass) return null; const w = clamp(.34 + .17 * m.h, .5, .95), o = Math.max(edge + (big ? 1.2 : .1) + w, m.h ? m.o : 0), X = x + nx * o, Z = z + nz * o; if (this._mapped(X, Z, 3.2) || this._bd(bl, X, Z, w + .9) < w + .85 || this._clear(X, Z) < w + .2 || open(X, Z)) return null; return { x: X, y: Y(X, Z) - .05, z: Z, nx: nx * sg, nz: nz * sg, h: clamp(m.h, .9, 3.7) * (.92 + .16 * v.t), w, r: m.h > 1.7 ? 1.35 : .8, t: v.t, f: m.h ? 0 : 1, seen: true }; }
         if (e.cls === 'track' && vnoise(x / 130, z / 130, 21 + sd) < .38) return null; if (this._mapped(X, Z, 4.6) || this._bd(bl, X, Z, v.w + .9) < v.w + .85 || this._clear(X, Z) < v.w + .35) return null;
         let low = ki === 'garden'; for (const h of bl) if (h.house) { const ax = h.x - x, az = h.z - z, la = ax * nx + az * nz; if (la > 0 && la < 30) { const al = ax * tx + az * tz; if (Math.abs(al) < 16) low = true; if (Math.abs(al - (rnd(h.id) < .5 ? 5 : -5)) < 2.1) return null; if (la < 9 && Math.abs(al) < 7) return null; } }
         const f = !low && e.cls !== 'track' && vnoise(x / 34 + sd * 40, z / 34, 31) < .11 ? 1 : 0; if (low) { v.h = lerp(this.hClip[0], this.hClip[1], v.t); v.r = .6; }
         return { x: X, y: Y(X, Z) - .05, z: Z, nx: nx * sg, nz: nz * sg, ...v, f, low }; }, gate, id); if (late()) { yield; t0 = performance.now(); } }
+    if (HR) { yield* this._scanned(P, bl, lay, Y, inC, open, vnoise, x0, z0, x1, z1); t0 = performance.now(); }
     const gates = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const p of W.pointsByChunk.get(key(cx + i, cz + j)) || []) if (p.k === 'gate') gates.push(p);
     for (const { o: l, a, b } of this.runs.get(K) || []) { const q = l.q, nrm = k => { const i = Math.max(0, k - 1), j = Math.min(l.n, k + 1), dx = q[2 * j] - q[2 * i], dz = q[2 * j + 1] - q[2 * i + 1], d = Math.hypot(dx, dz) || 1; return [-dz / d, dx / d]; };
       if (l.kind === 'hedge') lay(l.n, a, b, k => { let x = q[2 * k], z = q[2 * k + 1]; const v = shape(x, z, 40 + l.id % 7); if (!this._off(x, z, v.w)) return null; x = this._o[0]; z = this._o[1]; for (const g of gates) if (Math.hypot(g.x - x, g.z - z) < 2.6) return null; if (this._bd(bl, x, z, v.w + .5) < v.w + .4) return null;
-        if (open(x, z)) return null; const [nx, nz] = nrm(k), m = l.h ? { h: l.h * (.8 + .4 * v.t) } : this._seen(x, z, nx, nz, -2, 2); if (m) { if (!m.h) return null; v.h = clamp(m.h, .9, 3.7); v.w = clamp(.34 + .17 * v.h, .5, .95); v.r = v.h > 1.7 ? 1.35 : .8; } else v.h *= .92; return { x, y: Y(x, z) - .05, z, nx, nz, ...v, seen: !!m }; }, () => false, 1e5 + l.id);
+        if (open(x, z)) return null; const [nx, nz] = nrm(k), m = l.h ? { h: l.h * (.8 + .4 * v.t) } : null; if (m) { if (!m.h) return null; v.h = clamp(m.h, .9, 3.7); v.w = clamp(.34 + .17 * v.h, .5, .95); v.r = v.h > 1.7 ? 1.35 : .8; } else v.h *= .92; return { x, y: Y(x, z) - .05, z, nx, nz, ...v, seen: !!m }; }, () => false, 1e5 + l.id);
       else if (l.kind === 'treerow') { const sp = [2, 0, 1, 2, 0, 3, 4][Math.floor(rnd(l.id, 8) * 7)]; for (let k = a; k < b; k++) { const j = rnd(l.id, k); if (j > .9 || !guess(q[2 * k], q[2 * k + 1])) continue; tree(q[2 * k] + (j - .5) * 2, q[2 * k + 1] + (rnd(l.id, k, 2) - .5) * 2, rnd(l.id, k, 3) < .75 ? sp : Math.floor(rnd(l.id, k, 5) * 3), .7 + rnd(l.id, k, 4) * .45); } }
       else if (l.kind === 'wall' || l.kind === 'fence') { let prev = null; for (let k = a; k <= b; k++) { let x = q[2 * k], z = q[2 * k + 1], ok = this._off(x, z, .25); if (ok) { x = this._o[0]; z = this._o[1]; ok = this._bd(bl, x, z, .5) > .3 && !open(x, z); for (const g of gates) if (Math.hypot(g.x - x, g.z - z) < 1.6) ok = false; } const p = ok ? { x, y: Y(x, z), z } : null; if (p && prev) l.kind === 'wall' ? P.W.push([prev.x, prev.y, prev.z, p.x, p.y, p.z, l.h || 1.2 + rnd(l.id, 4) * .4]) : P.F.push([prev.x, prev.y, prev.z, p.x, p.y, p.z, rnd(l.id, 9) < .45 ? 1 : 0]); prev = p; } }
       else if (l.kind === 'rail') { const R = []; for (let k = a; k <= b; k++) { const x = q[2 * k], z = q[2 * k + 1], [nx, nz] = nrm(k); let y = 0, r0 = null; for (let i = -3; i <= 3; i++) y += W.baseHeight(x - nz * i * 9, z + nx * i * 9) / 7; y = Math.max(y + .3, W.carved(x, z) + .1); for (const r of W.roadsNear(x, z)) if (!r.e.bridge && r.d < r.e.hw + 1.6) r0 = r; if (r0) y = r0.y - .12; R.push({ x, y, z, nx, nz, x_: !!r0 }); } P.rail.push(R); }
@@ -307,7 +318,7 @@ export class Nature {
       if (late()) { yield; t0 = performance.now(); } }
     if (K === key(-2, 2)) this._home(P, Y);
     // single trees, then woods, scrub, orchards and gardens
-    for (const [x0, z0, h, r] of this.scan?.get(K) || []) { let x = x0, z = z0; if (h > 5 && this._clear(x, z) < .7) { if (!this._off(x, z, .5)) continue; [x, z] = this._o; } if (!inC(x, z) || open(x, z, 1.5) || this._clear(x, z) < (h > 5 ? .6 : r * .8 + .3) || this._bd(bl, x, z, 1.2) < 1) continue;
+    for (const [x0, z0, h, r] of this.scan?.get(K) || []) { let x = x0, z = z0; const tr = clamp(h * .05, .5, 1.3); if (this._bridge(x, z, tr)) continue; if (h > 5 && this._clear(x, z) < tr + .2) { if (!this._off(x, z, tr)) continue; [x, z] = this._o; } if (!inC(x, z) || open(x, z, 1.5) || this._clear(x, z) < (h > 5 ? .6 : r * .8 + .3) || this._bd(bl, x, z, 1.2) < 1) continue;
       const a = this._area(x, z), wood = a?.kind === 'wood', q = rnd(x * 10, z * 10, 3), slim = r / h; if (a?.kind === 'orchard') continue; const cedar = Math.hypot(x - 120, z - 108) < 9 || x > -338 && x < -318 && z > 400 && z < 560 && h > 4.5;
       const sp = cedar ? 3 : h < 4.2 ? (q < .7 ? 5 : 4) : h < 6.4 ? (q < .75 ? 4 : 2) : wood ? (q < .62 ? 2 : q < .82 ? 1 : 0) : slim < .14 && q < .3 ? 3 : q < .32 ? 0 : q < .55 ? 1 : 2, S = SPEC[sp], s = h / S.H; put(x, z, sp, s, wood && this._clear(x, z) > 20 ? 48 : clamp(22 + h * 5, 34, 105), clamp(Math.max(r, h * .2) / (S.R * s), .75, 1.7)); }
     if (late()) { yield; t0 = performance.now(); }
@@ -325,6 +336,17 @@ export class Nature {
   }
 
   /** 49 Barn Close: a low rubble wall with a clipped hedge on it along the front, a pale picket gate beside a stone gatepost, and the big laurel at the right-hand end. */
+  /** The lines of hedges.json in this chunk. Each piece belongs to the chunk its middle lies in. */
+  * _scanned(P, bl, lay, Y, inC, open, noise, x0, z0, x1, z1) {
+    let t0 = performance.now(); const o = this._o, own = (x, z) => { if (x > -255 || z < 225 || z > 640) return false; for (const r of this.w.roadsNear(x, z)) if (r.e.name === 'Barn Close' && r.d < r.e.hw + 4.6) return x < lerp(r.e.x[r.i], r.e.x[r.i + 1], r.t) || z > 358 || z < 322; return false; }; // Barn Close follows the pictures
+    for (const l of HR.lines(x0, z0, x1, z1)) { const kind = HR.kind[l], R = HR.run(l, kind === WALL ? 2 : kind === GATE ? 99 : STEP), { q, h, w, n } = R, lane = R.len > 25; let a = -1;
+      const nrm = k => { const i = Math.max(0, k - 1), j = Math.min(n, k + 1), dx = q[2 * j] - q[2 * i], dz = q[2 * j + 1] - q[2 * i + 1], d = Math.hypot(dx, dz) || 1; return [-dz / d, dx / d]; };
+      const at = k => { const X = q[2 * k], Z = q[2 * k + 1], hw = clamp(w[k] * .4, kind ? .12 : .28, 1.4); if (!this._off(X, Z, Math.min(hw, .8) + .05) || Math.hypot(o[0] - X, o[1] - Z) > 2.6) return null; const x = o[0], z = o[1]; if (open(x, z) || own(x, z) || this._bridge(x, z, hw + .2) || this._mapped(x, z, x > 2080 && x < 2380 && z > -4930 && z < -4700 ? 4 : 1.4)) return null; const d = this._bd(bl, x, z, hw + .3); if (d < .3) return null;
+        if (kind) return { x, y: Y(x, z), z }; const [nx, nz] = nrm(k), t = noise(x / 45, z / 45, 43), H = clamp(h[k], .55, 4.2); return { x, y: Y(x, z) - .05, z, nx, nz, h: H * (.95 + .1 * t), w: Math.min(hw, d - .05), r: hw > .9 || lane && H > 1.6 && this._bd(bl, x, z, 16) >= 16 ? 1.3 : .45, t, seen: true }; };
+      for (let k = 0; k <= n; k++) { const c = k < n && inC((q[2 * k] + q[2 * k + 2]) / 2, (q[2 * k + 1] + q[2 * k + 3]) / 2); if (c && a < 0) a = k; if (c || a < 0) continue; const b = k;
+        if (!kind) lay(n, a, b, at, () => false, 2e5 + l); else { let p = null; for (let i = a; i <= b; i++) { const v = at(i); if (p && v) kind === WALL ? P.W.push([p.x, p.y, p.z, v.x, v.y, v.z, clamp((h[i] + h[i - 1]) / 2, .5, 2.4)]) : P.F.push([p.x, p.y, p.z, v.x, v.y, v.z, kind === GATE ? 2 : h[i] > 1.25 ? 3 : 1]); p = v; } } a = -1; }
+      if (performance.now() - t0 > 1.6) { yield; t0 = performance.now(); } }
+  }
   _home(P, Y) {
     const tx = .287, tz = -.958, nx = .958, nz = .287, L = []; for (let i = 0; i <= 14; i++) { const x = -353 + tx * i * 1.02, z = 627.9 + tz * i * 1.02; let o = 2.5; while (o > .85 && this._clear(x + nx * o, z + nz * o) < .3) o -= .1; L.push(o > .85 ? [x + nx * o, z + nz * o] : null); }
     for (let i = 0; i < 14; i++) { const a = L[i], b = L[i + 1]; if (!a || !b) continue; const ya = Y(...a), yb = Y(...b); if (i === 6) { P.F.push([a[0], ya, a[1], b[0], yb, b[1], 4]); P.W.push([a[0] - tx * .34, ya, a[1] - tz * .34, a[0], ya, a[1], 1.4]); continue; }
@@ -341,7 +363,7 @@ export class Nature {
   * build(c) {
     const P = yield* this._place(c.cx, c.cz), y = this.w.baseHeight(c.x0 + 128, c.z0 + 128), ball = new THREE.Sphere(V(c.x0 + 128, y + 6, c.z0 + 128), 205), mine = c.nat = []; yield;
     const add = (model, data, stride, names, mat, cast) => { const g = this._inst(model, data, stride, names); g.boundingSphere = ball; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = !c.lod; if (cast) { m.castShadow = true; m.customDepthMaterial = mat.userData.depth; } c.group.add(m); if (mat.userData.pre) c.group.add(twin(m, true)); mine.push(g); };
-    if (P.H.length) add(this.gBody[c.lod], P.H, 16, ['iA', 'iB', 'iN', 'iS'], this.mBody, !c.lod); if (P.T.length) add(this.gImp, P.T, 8, ['iT', 'iU'], this.mImp, false);
+    if (P.H.length) add(this.gBody[c.lod], c.lod ? longer(P.H) : P.H, 16, ['iA', 'iB', 'iN', 'iS'], this.mBody, !c.lod); if (P.T.length) add(this.gImp, P.T, 8, ['iT', 'iU'], this.mImp, false);
     if (P.W.length) c.group.add(this._walls(c, P.W).mesh(this.mWall)); if (P.F.length && !c.lod) c.group.add(this._fences(c, P.F)); if (P.rail.length) c.group.add(this._rails(c, P.rail).mesh(this.mRail)); this._water(c, P.wet); yield;
     if (!c.lod) { const H = P.H, T = P.T, redraw = i => { this.dirty = true; const b = mine[i]?.userData.buf; if (b) b.needsUpdate = true; };
       for (let i = 0; i < H.length; i += 16) { const h = (H[i + 3] + H[i + 7]) / 2, y = H[i + 1]; if (h <= 0) continue;

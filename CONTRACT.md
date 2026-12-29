@@ -14,6 +14,7 @@ three.js rotation for an object whose nose points to -z: `rotation.y = -yaw`. Tr
 - `world.edges[]` roads: `{id,name,ref,cls,surf,a,b,oneway,bridge,town,mph,parish,priv,w,hw,n,x[],z[],y[],s[],len}`; `world.nodes[]` `{x,z,y,edges[]}`
 - `world.roadsNear(x,z)` -> `[{e,i,t,d,side,y}]` within ~14 m of the kerb. **Array is reused: copy what you keep.** (`d - e.hw` = metres outside the road edge)
 - `world.areaAt(x,z)` '' (open field) garden crop meadow orchard allot yard paved lawn scrub wood pitch carpark water; `world.areas[] {kind,p[x,z,..],x0,z0,x1,z1}`, `world.areasIn(x0,z0,x1,z1)`
+- `HR` in `src/world/hedges.js`: every hedge, garden fence, wall and field gate the laser scan saw (`near(x,z,m)`, `height(x,z,m)`, `lines(box)`, `run(line,step)`); null in the node tools. nature.js draws them, so nothing else should invent hedges.
 - `world.lines[] {kind: hedge|treerow|wall|fence|stream|river|rail, p[x,z,...]}` (whole map: index by chunk once, in your constructor)
 - `world.bldByChunk.get(key) -> [{id,p[x,z,..],cx,cz,y,kind,street,name,levels,shop,amenity}]` kind: house garage barn shed shop church school civic
 - `world.treesByChunk`, `world.pointsByChunk` (`k`: post_box telephone telephone_box bench gate pub memorial crossing level_crossing shop fuel mast tower ...)
