@@ -34,7 +34,7 @@ export function tune(spec = {}) {
 /** new Vehicle(world, chunks, { ...CARS[i], dims: car.dims }) */
 export class Vehicle {
   constructor(world, chunks, spec = {}) {
-    Object.assign(this, { world, chunks, spec, T: tune(spec), pos: new Vector3(), vel: new Vector3(), yaw: 0, yawRate: 0, pitch: 0, roll: 0, groundPitch: 0, groundRoll: 0, speed: 0, kmh: 0, mph: 0, gear: 1, rpm: .12, rpmReal: 1000, steer: 0, steerAngle: 0, throttle: 0, brake: 0, handbrake: false, electric: !!spec.electric, endlessNitro: false,
+    Object.assign(this, { world, chunks, spec, T: tune(spec), pos: new Vector3(), vel: new Vector3(), yaw: 0, yawRate: 0, pitch: 0, roll: 0, groundPitch: 0, groundRoll: 0, speed: 0, kmh: 0, mph: 0, gear: 1, rpm: .12, rpmReal: 1000, steer: 0, steerAngle: 0, throttle: 0, brake: 0, handbrake: false, electric: !!spec.electric, endlessNitro: false, course: null,
       slipAngle: 0, drifting: false, driftScore: 0, driftTime: 0, driftMult: 1, driftTotal: 0, lastDrift: 0, nitro: 1, nitroOn: false, airborne: false, airTime: 0, impact: 0, impactId: 0, landing: 0, shift: 0, boost: 0, popId: 0, wheelspin: 0, surf: 'asphalt', offroad: false, stuck: 0, odo: 0, ax: 0, ay: 0, damage: 0 });
     /** last thing touched: kind wall|hedge|prop|fence|car, t seconds ago, speed along it, point and normal */
     this.contact = { kind: '', t: 9, x: 0, y: 0, z: 0, nx: 0, nz: 0, speed: 0, hit: 0 };
@@ -134,12 +134,12 @@ export class Vehicle {
   // ---- solid things: three circles along the car ----------------------------------------------------------
   _solids(ox, oz, h) {
     const s = this.s, T = this.T, R = T.wid / 2, e = T.len / 2 - R, y = s.y + .15, cc = this._cc, add = this._add || (this._add = c => { if (!c.dead && !(c.top < this._y) && !cc.includes(c)) cc.push(c); });
-    this._y = y; cc.length = 0; const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw); this.chunks.near16(s.x + sy * e, s.z - cy * e, add); this.chunks.near16(s.x - sy * e, s.z + cy * e, add); if (!cc.length) return;
-    // wedged (say between a hedge and a parked car): reverse is held but nothing moves. Let go of everything except buildings for a moment.
+    this._y = y; cc.length = 0; const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw); this.chunks.near16(s.x + sy * e, s.z - cy * e, add); this.chunks.near16(s.x - sy * e, s.z + cy * e, add); const race = this.course; if (race) { race.near16(s.x + sy * e, s.z - cy * e, add); race.near16(s.x - sy * e, s.z + cy * e, add); } if (!cc.length) return; // in a race the edge of the course is solid, and so are fences and low hedges
+    // wedged (say between a hedge and a parked car): reverse is held but nothing moves. Let go of everything except buildings and the edge of a race course for a moment.
     this._jam = this._rev && Math.hypot(s.vx, s.vz) < 1 ? (this._jam || 0) + h : 0; if (this._jam > .45) { this._jam = 0; this._loose = 1.3; }
-    if (this._loose > 0) { this._loose -= h; for (let i = cc.length - 1; i >= 0; i--) if (cc[i].who !== 'buildings') cc.splice(i, 1); if (!cc.length) return; }
+    if (this._loose > 0) { this._loose -= h; for (let i = cc.length - 1; i >= 0; i--) if (cc[i].who !== 'buildings' && cc[i].who !== 'race') cc.splice(i, 1); if (!cc.length) return; }
     const oy = s.yaw - s.w * h, so = Math.sin(oy), co = Math.cos(oy);
-    for (let it = 0; it < 3; it++) { let any = false; for (const c of cc) { if (c.dead) continue; for (let k = 1; k >= -1; k--) { const px = sy * e * k, pz = -cy * e * k, x = s.x + px, z = s.z + pz, soft = c.kind === 'hedge', r = soft ? R * 1.05 : R; let qx, qz, side = 1;
+    for (let it = 0; it < 3; it++) { let any = false; for (const c of cc) { if (c.dead) continue; for (let k = 1; k >= -1; k--) { const px = sy * e * k, pz = -cy * e * k, x = s.x + px, z = s.z + pz, soft = c.kind === 'hedge' || race && c.ref?.soft, r = soft ? R * 1.05 : R; let qx, qz, side = 1;
       if (c.t) { qx = c.x; qz = c.z; if ((x - qx) ** 2 + (z - qz) ** 2 > (r + c.r) ** 2) continue; }
       else { const dx = c.bx - c.ax, dz = c.bz - c.az, L = dx * dx + dz * dz || 1e-9, u = sat(((x - c.ax) * dx + (z - c.az) * dz) / L); qx = c.ax + dx * u; qz = c.az + dz * u;
         // was the circle's centre on the other side a moment ago? then it went through: push back out that way
@@ -147,10 +147,10 @@ export class Vehicle {
         if (side > 0 && (x - qx) ** 2 + (z - qz) ** 2 > r * r) continue; }
       let nx = x - qx, nz = z - qz, d = Math.hypot(nx, nz); if (d < 1e-6) { nx = -s.vx; nz = -s.vz; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (l === 1 && !nx) nx = 1; } else { nx /= d; nz /= d; } nx *= side; nz *= side; d *= side; const pen = r + (c.t ? c.r : 0) - d; if (pen <= 0) continue; any = true;
       const v = Math.hypot(s.vx, s.vz), into = -(sy * nx - cy * nz); // 1 = nose straight at it
-      if (c.kind === 'prop' || c.kind === 'car' || c.kind === 'fence' && (v > 6 || s.vx * nx + s.vz * nz < -2.5)) { // gives way. A parked car becomes a loose body and is then met in collideWith
+      if (c.kind === 'prop' || c.kind === 'car' || c.kind === 'fence' && !race && (v > 6 || s.vx * nx + s.vz * nz < -2.5)) { // gives way. A parked car becomes a loose body and is then met in collideWith
         c.dead = true; try { c.ref?.hit?.(s.vx, s.vz); } catch (err) { console.warn(err); } if (c.kind === 'car') break; const again = this.contact.kind === c.kind && this.contact.t < .15, f = again ? 1 : c.kind === 'fence' ? .94 : .95; s.vx *= f; s.vz *= f; this._hit(c.kind, qx, y + .4, qz, nx, nz, v, c.kind === 'fence' ? .1 + .14 * sat(v / 35) : sat(v / 60)); break; }
       if (!soft && it === 0 && into > 0 && into < .8 && k > 0 && v > 2) { const g = cy * nx + sy * nz; s.w += (Math.sign(g) * into * 7 - s.w) * .3; } // a glancing nose swings along the wall
-      const deep = soft ? pen - r * .55 : pen, cx = qx + nx * (c.t ? c.r : 0), cz = qz + nz * (c.t ? c.r : 0);
+      const deep = soft ? pen - r * (race ? .22 : .55) : pen, cx = qx + nx * (c.t ? c.r : 0), cz = qz + nz * (c.t ? c.r : 0);
       if (soft && it === 0) { const vn = s.vx * nx + s.vz * nz, vt = Math.sqrt(Math.max(0, v * v - vn * vn)), g = sat(pen / (r * .55)); const push = (g * 26 - vn * 5) * h; if (push > 0) { s.vx += nx * push; s.vz += nz * push; } const dr = Math.min(.5, (3 + g * 11) * h / Math.max(v, 1) * sat(v / 4)); s.vx -= s.vx * dr; s.vz -= s.vz * dr; if (sy * nx - cy * nz < 0) s.w += (cy * nx + sy * nz) * 3 * h * sat(v / 8); this._hit('hedge', cx, y + .4, cz, nx, nz, vt, sat(-vn / 22) * .5); }
       if (deep <= 0) continue; s.x += nx * deep; s.z += nz * deep;
       const rx = px - nx * R, rz = pz - nz * R, vx = s.vx - s.w * rz, vz = s.vz + s.w * rx, vn = vx * nx + vz * nz; if (vn >= 0) { if (!soft) this._hit('wall', cx, y + .35, cz, nx, nz, v, 0); continue; }

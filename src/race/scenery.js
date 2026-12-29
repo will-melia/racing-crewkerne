@@ -1,4 +1,4 @@
-// Everything that only exists on race day: truss gantries, straw bales, arrow boards, tape, flags and people behind it. One instance per race.
+// Everything that only exists on race day: truss gantries, straw bales, tape, flags and people behind it. One instance per race.
 //   const s = new RaceScenery({ scene, world, route, checkpoints: [s...], event, crowd: 1 });   crowd 0..1 scales the number of spectators
 //   s.update(t, dt, camPos)  ·  s.collide(vehicle) -> strength 0..1  ·  s.passed(i) turns a checkpoint green  ·  s.fresh() resets them for a new lap  ·  s.dispose()
 import * as THREE from 'three';
@@ -35,14 +35,15 @@ function personGeo() {
 
 export class RaceScenery {
   constructor({ scene, world, route, checkpoints = [], event = {}, crowd = 1 }) {
-    Object.assign(this, { scene, world, route, posts: [], props: [], gantries: [], tex: [], mats: [], time: { value: 0 } }); this.group = new THREE.Group(); this.group.name = 'race-scenery'; const own = this.own = new Set(route.pts.map(p => p.edge)), B = this.bales = [], A = this.boards = [], S = this.stakes = [], T = this.tapes = [], C = this.people = [];
+    Object.assign(this, { scene, world, route, posts: [], props: [], gantries: [], tex: [], mats: [], time: { value: 0 } }); this.group = new THREE.Group(); this.group.name = 'race-scenery'; const own = this.own = new Set(route.pts.map(p => p.edge)), B = this.bales = [], S = this.stakes = [], T = this.tapes = [], C = this.people = [];
     this.steel = this.mat({ color: '#c3c8cc', metalness: .75, roughness: .38 }); this.dark = this.mat({ color: '#23272b', roughness: .7 });
     const closed = route.closed, t0 = banner(closed ? 'START / FINISH' : 'START', event.name, 'start'), t1 = closed ? null : banner('FINISH', event.name, 'finish'); this.cp = this.keep(banner('CHECKPOINT', '', 'cp')); this.cpOn = this.keep(banner('CHECKPOINT', '', 'cpOn')); this.keep(t0); if (t1) this.keep(t1);
     this.gantry(route.startS, t0, -1, true); checkpoints.forEach((s, i) => this.gantry(s, this.cp, i)); if (t1) this.gantry(route.finishS, t1, -2, true);
-    // corners: bales and an arrow board where you'd otherwise go straight on, people behind some of them
+    // corners: bales where you'd otherwise go straight on, people behind some of them (arrow boards: course.js)
     const sharp = route.notes.filter(n => n.kind === 'hairpin' || n.kind === 'square' || (n.kind === 'turn' && n.grade <= 3)); let crowds = 0; const maxC = Math.round(9 * crowd);
     sharp.forEach((n, i) => { const far = Math.abs(n.s - route.startS); if (B.length > 420) return; const spot = this.corner(n, i); if (spot && crowds < maxC && (far < 900 || rnd(i, n.s, 5) < .35)) { crowds++; this.crowd(spot.x, spot.z, spot.yaw, 5 + Math.floor(rnd(i, 3) * 9), 7, i); } });
-    for (const s of [route.startS, ...(closed ? [] : [route.finishS])]) for (const side of [-1, 1]) for (const k of closed ? [-14, 12] : [-10, 10]) { const p = route.at(s + k), off = p.hw + (hasPavement(p.edge) ? 1.9 : 1.6); if (crowd > 0) this.crowd(p.x + Math.cos(p.yaw) * off * side, p.z + Math.sin(p.yaw) * off * side, p.yaw - side * Math.PI / 2, Math.round(9 * crowd), 9, s + k * side, true); }
+    for (const s of [route.startS, ...(closed ? [] : [route.finishS])]) for (const side of [-1, 1]) for (const k of closed ? [-14, 12] : [-10, 10]) { const p = route.at(s + k), off = p.hw + (hasPavement(p.edge) ? 2.7 : 1.9); // behind the barriers of course.js
+      if (crowd > 0) this.crowd(p.x + Math.cos(p.yaw) * off * side, p.z + Math.sin(p.yaw) * off * side, p.yaw - side * Math.PI / 2, Math.round(9 * crowd), 9, s + k * side, true); }
     this.build(); scene.add(this.group);
   }
   mat(o) { const m = new THREE.MeshStandardMaterial(o); this.mats.push(m); return m; }
@@ -76,13 +77,12 @@ export class RaceScenery {
     const pole = new THREE.Mesh(this.poleGeo ||= new THREE.CylinderGeometry(.014, .025, 4, 6).translate(0, 2, 0), this.dark); G.add(f, pole); G.position.set(x + k * .25, y, z); return G;
   }
 
-  /** Bales + arrow board on the outside of a corner. Returns where people can stand, or null. */
+  /** Bales on the outside of a corner. Returns where people can stand, or null. */
   corner(n, i) {
-    const a = this.route.at(n.s + 1), dx = Math.sin(a.yaw), dz = -Math.cos(a.yaw), cx = -dz, cz = dx, out = n.dir === 'right' ? -1 : 1, pv = hasPavement(a.edge) ? 1.2 : 0; let hit = null;
+    const a = this.route.at(n.s + 1), dx = Math.sin(a.yaw), dz = -Math.cos(a.yaw), cx = -dz, cz = dx, out = n.dir === 'right' ? -1 : 1, pv = hasPavement(a.edge) ? .85 : 0; let hit = null;
     for (let t = a.hw + 1; t < 24; t += .5) { const x = a.x + dx * t, z = a.z + dz * t; if (this.free(x, z, .75 + pv, true)) { hit = t; break; } } if (hit === null) return null;
     const bx = a.x + dx * hit, bz = a.z + dz * hit, row = []; for (let k = -4; k <= 4; k++) { const q = k * 1.02 + out * 1.4, x = bx + cx * q, z = bz + cz * q; if (this.free(x, z, .7 + pv, true)) row.push([x, z, k]); }
     if (row.length < 3) return null; for (const [x, z, k] of row) { const y = this.y(x, z); if (Math.abs(y - a.y) > 2.2) continue; this.bales.push({ x, y, z, yaw: a.yaw + (rnd(i, k) - .5) * .16, h: 0 }); if (k % 2 && rnd(i, k, 2) < .75) this.bales.push({ x: x + cx * .5, y: y + .46, z: z + cz * .5, yaw: a.yaw + (rnd(i, k, 4) - .5) * .2, h: 1 }); }
-    const ax = bx + dx * .95, az = bz + dz * .95; if (this.free(ax, az, .8, true)) this.boards.push({ x: ax, y: this.y(ax, az), z: az, yaw: a.yaw, dir: n.dir === 'right' ? 1 : -1 });
     const px = bx + dx * 4 + cx * out * 2, pz = bz + dz * 4 + cz * out * 2; return this.free(px, pz, .3) ? { x: px, z: pz, yaw: a.yaw + Math.PI } : null;
   }
   /** n people in a strip `w` wide, facing yaw, with tape in front of them. */
@@ -101,9 +101,6 @@ export class RaceScenery {
     const ties = [-.26, .26].map(x => new THREE.BoxGeometry(.018, .475, .495).translate(x, .23, 0)), tg = mergeGeometries(ties);
     this.baleM = this.inst(bg, straw, this.bales, o => at(o.x, o.y, o.z, o.yaw)); this.tieM = this.inst(tg, this.mat({ color: '#d8622a', roughness: .6 }), this.bales, o => at(o.x, o.y, o.z, o.yaw), false);
     for (const o of this.bales) this.props.push(Object.assign(o, { kind: 'bale', r: .55, vx: 0, vy: 0, vz: 0, spin: 0, tilt: 0, y0: o.y, live: false }));
-    const arrows = this.keep(paint(512, 128, (g, W, H) => { g.fillStyle = '#f2c21a'; g.fillRect(0, 0, W, H); g.fillStyle = '#14161a'; g.fillRect(0, 0, W, 6); g.fillRect(0, H - 6, W, 6); for (let i = 0; i < 4; i++) { const x = 34 + i * 122; g.beginPath(); g.moveTo(x, 16); g.lineTo(x + 40, 16); g.lineTo(x + 88, H / 2); g.lineTo(x + 40, H - 16); g.lineTo(x, H - 16); g.lineTo(x + 48, H / 2); g.fill(); } }));
-    const face = new THREE.PlaneGeometry(2.2, .56), faceL = face.clone(); for (let i = 0; i < 4; i++) faceL.attributes.uv.setX(i, 1 - faceL.attributes.uv.getX(i)); const bm = this.mat({ map: arrows, roughness: .45 }), frame = mergeGeometries([new THREE.BoxGeometry(2.26, .62, .04).translate(0, 1.3, -.03), new THREE.BoxGeometry(.06, 1.3, .05).translate(-.85, .64, -.05), new THREE.BoxGeometry(.06, 1.3, .05).translate(.85, .64, -.05)]);
-    for (const [d, g] of [[1, face], [-1, faceL]]) this.inst(g.translate(0, 1.3, .001), bm, this.boards.filter(b => b.dir === d), o => at(o.x, o.y, o.z, o.yaw)); this.inst(frame, this.dark, this.boards, o => at(o.x, o.y, o.z, o.yaw)); // both face back at the oncoming car (+z of a yaw-aligned object)
     this.inst(new THREE.CylinderGeometry(.02, .02, 1.15, 6).translate(0, .55, 0), this.mat({ color: '#e8e6df', roughness: .7 }), this.stakes, o => at(o[0], o[1], o[2], 0));
     if (this.tapes.length) { const pos = [], uvs = [], idx = []; for (const t of this.tapes) { let L = 0; for (let i = 0; i < t.length - 1; i++) { const [ax, ay, az] = t[i], [bx, by, bz] = t[i + 1], l = Math.hypot(bx - ax, bz - az); for (let k = 0; k < 6; k++) { const v = pos.length / 3; for (const q of [k / 6, (k + 1) / 6]) { const sag = Math.sin(q * Math.PI) * .07; for (const h of [.93, 1.01]) { pos.push(ax + (bx - ax) * q, ay + (by - ay) * q + h - sag, az + (bz - az) * q); uvs.push((L + l * q) / .8, h > 1 ? 1 : 0); } } idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); } L += l; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const map = this.keep(paint(64, 16, (c, W, H) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#d3202a'; c.beginPath(); c.moveTo(8, 0); c.lineTo(40, 0); c.lineTo(32, H); c.lineTo(0, H); c.fill(); })); map.wrapS = THREE.RepeatWrapping; this.group.add(new THREE.Mesh(g, this.mat({ map, side: THREE.DoubleSide, roughness: .5 }))); }
