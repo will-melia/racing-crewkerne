@@ -29,7 +29,7 @@ import { save } from './ui/save.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), S = save.d.settings;
 const IDLE = { steer: 0, throttle: 0, brake: 0, handbrake: false, nitro: false }, HOLD = { ...IDLE, handbrake: true };
-const HOME = { x: -344, z: 646, yaw: 0 };                          // Barn Close, just short of number 49
+const HOME = { x: 70.4, z: -120.6, yaw: -2.23 };                     // the town centre: the open part of Market Square
 const YARD = { concrete: 'pavement', sand: 'dirt', gravel: 'gravel', dirt: 'dirt' };
 const VIEW = { low: { near: 130, far: 520 }, medium: { near: 180, far: 640 }, high: { near: 330, far: 900 } };
 
@@ -66,7 +66,7 @@ async function boot() {
   cam = new ChaseCam(gfx.camera, world, chunks); fx = new Effects(gfx.scene, world, gfx);
   hud = new Hud(document.body, { world, maps, units: S.units, on: { pause, camera: () => cam.next(), reset: () => race?.resetPlayer() } }); hud.opts.notes = S.notes; hud.opts.sign = S.sign; hud.show(false);
   await step(.66, 'Rolling out the car'); setCar(save.car()); car.resetToRoad(HOME.x, HOME.z, HOME.yaw); place(car.pos.x, car.pos.z, car.yaw);
-  await chunks.warm(HOME.x, HOME.z, p => menu.loading(.68 + p * .3, 'Dressing Barn Close')); await texturesReady();
+  await chunks.warm(HOME.x, HOME.z, p => menu.loading(.68 + p * .3, 'Dressing Market Square')); await texturesReady();
   gfx.focus(car.pos); cam.snap(car); gfx.renderer.compile(gfx.scene, gfx.camera);
   menu.attach({ world, finder, every, maps, cars: CARS, liveries: LIVERIES, events: EVENTS });
   busy = false; applySetting('volume', S.volume); input.setEnabled(false); menu.show('main'); last = performance.now(); requestAnimationFrame(loop); window.READY = true;
