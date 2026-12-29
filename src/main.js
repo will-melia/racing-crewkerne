@@ -80,7 +80,7 @@ function setCar(c) {
 function place(x, z, yaw) { car.reset(x, z, yaw); car.update(1 / 60, HOLD); car.apply(model); }
 
 function applySetting(k, v) {
-  if (k === 'volume') audio.setVolume(v); else if (k === 'units') hud.setUnits(v); else if (k === 'notes' || k === 'sign') hud.opts[k] = v;
+  if (k === 'volume') audio.setVolume(v); else if (k === 'units') hud.setUnits(v); else if (k === 'notes' || k === 'sign') hud.opts[k] = v; else if (k === 'line') race?.course?.showLine(v);
   else if (k === 'quality') { gfx.setQuality(v); Object.assign(chunks, VIEW[v]); scale = 1; }
   else if (k === 'weather') gfx.setWeather(v === 'auto' ? race?.event?.weather || 'sunny' : v);
 }
@@ -88,13 +88,13 @@ const weather = async name => { const w = S.weather === 'auto' ? name || 'sunny'
 
 async function go(make, text) { // shared by races and roaming: tear down, build, stream the scenery in, then hand over the controls
   if (busy) return; busy = true; ending = 0; audio.pause(true); hud.show(false); race?.dispose(); race = null; world.closed = null; fx.clear(); await step(0, text);
-  try { await make(); debris.clear(); model.repair?.(); props.refreshCars(chunks); await chunks.warm(car.pos.x, car.pos.z, p => menu.loading(.1 + p * .85, text)); await texturesReady(); car.apply(model); cam.snap(car); gfx.renderer.compile(gfx.scene, gfx.camera); }
+  try { await make(); debris.clear(); model.repair?.(); props.refreshCars(chunks); await chunks.warm(car.pos.x, car.pos.z, p => menu.loading(.1 + p * .85, text)); await texturesReady(); race?.course?.update(car.pos, 0, race.me.d, true); car.apply(model); cam.snap(car); gfx.renderer.compile(gfx.scene, gfx.camera); }
   finally { busy = false; }
   menu.hide(); hud.show(true); input.setEnabled(true); input.clear(); paused = false; audio.pause(false); last = performance.now();
 }
 const startRace = ev => ev.type === 'everystreet' ? startRoam('every') : go(async () => {
   await weather(ev.weather); setCar(save.car());
-  race = new Race({ world, scene: gfx.scene, event: ev, route: finder.event(ev), player: car, best: save.best(ev.id), difficulty: S.difficulty, crowd: S.quality === 'low' ? .4 : 1,
+  race = new Race({ world, scene: gfx.scene, chunks, line: S.line, event: ev, route: finder.event(ev), player: car, best: save.best(ev.id), difficulty: S.difficulty, crowd: S.quality === 'low' ? .4 : 1,
     cars: CARS.map((c, i) => ({ id: c.id, spec: save.spec(c, {}), livery: i })), makeCar: (id, livery) => buildCar(id, { livery, number: 11 + livery * 7, quality: 'low' }), on: raceEvent });
 }, ev.name);
 const startRoam = (mode, at) => go(async () => {

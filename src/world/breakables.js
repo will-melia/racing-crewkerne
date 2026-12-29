@@ -27,7 +27,7 @@ export class Debris {
 
 /** kind: 'rail' post and rail · 'panel' close boards · 'gate' · 'metal' field gate · 'wall' loose stones · 'hedge' twigs */
 export function panel(first, count, { ax, az, bx, bz, y, h = 1.1, color = '#8d7a5e', kind = 'rail', onBreak = null }) {
-  return { geo: null, first, count, broken: false, hit(vx = 0, vz = 0) {
+  return { soft: kind === 'hedge', geo: null, first, count, broken: false, hit(vx = 0, vz = 0) {
     if (this.broken) return; this.broken = true; const g = this.geo; onBreak?.();
     if (g) { const p = g.attributes.position, x = p.getX(first), z = p.getZ(first); for (let i = first; i < first + count; i++) p.setXYZ(i, x, y - 3, z); p.addUpdateRange(first * 3, count * 3); p.needsUpdate = true; }
     const D = Debris.main; if (!D) return; const L = Math.hypot(bx - ax, bz - az) || 1, yaw = -Math.atan2(bz - az, bx - ax), v = Math.hypot(vx, vz), n = { rail: 5, panel: 7, gate: 6, metal: 4, wall: 10, hedge: 8 }[kind] || 5, r = Math.random;

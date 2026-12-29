@@ -8,7 +8,7 @@
 // Callbacks in `on` (all optional):
 //   race(event) · every() · free({x,z}|null) · resume() · restart() · quit() · screen(name)  (e.g. swing the camera round the car for 'garage')
 //   car({id, livery, up})   show this car (it is now the player's) · setting(key, value, all) · sound('move'|'ok'|'back')
-// Settings (save.d.settings): quality low|medium|high · weather auto|sunny|golden|overcast · volume 0..1 · music 0..1 · units mph|kmh · difficulty .92|1|1.06 · notes, sign booleans
+// Settings (save.d.settings): quality low|medium|high · weather auto|sunny|golden|overcast · volume 0..1 · music 0..1 · units mph|kmh · difficulty .92|1|1.06 · line (arrows on the road), notes, sign booleans
 import './style.css';
 import { save } from './save.js';
 import { fmt, ord, el } from './hud.js';
@@ -18,7 +18,7 @@ const num = n => Math.round(n).toLocaleString('en-GB'), esc = s => String(s).rep
 const TYPE = { circuit: 'Circuit', stage: 'Stage', drift: 'Drift', chase: 'Chase', everystreet: 'Explore' }, SKY = { sunny: 'Sunny', golden: 'Golden hour', overcast: 'Overcast' };
 const medal = (m, cls = '') => `<svg class="medal ${m || 'none'} ${cls}" viewBox="0 0 40 48" role="img" aria-label="${m || 'no medal yet'}"><path class="rb" d="M9 0h9l5 16H14zM31 0h-9l-5 16h9z"/><circle cx="20" cy="31" r="15"/><circle class="in" cx="20" cy="31" r="11"/><path class="st" d="M20 23.5l2.3 4.9 5.3.6-4 3.6 1.1 5.3-4.7-2.7-4.7 2.7 1.1-5.3-4-3.6 5.3-.6z"/></svg>`;
 const KEYS = [['Accelerate', 'W / Up', 'RT'], ['Brake, reverse', 'S / Down', 'LT'], ['Steer', 'A D / Left Right', 'Left stick'], ['Handbrake', 'Space / Q', 'A / RB'], ['Nitro', 'Shift', 'B / X'], ['Change camera', 'C', 'Y'], ['Look back', 'B', 'LB'], ['Back to the road', 'R', 'View'], ['Pause', 'Esc / P', 'Menu'], ['Sound off', 'M', '']];
-const SET = [['quality', 'Graphics', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]], ['weather', 'Weather', [['auto', 'Automatic'], ['sunny', 'Sunny'], ['golden', 'Golden'], ['overcast', 'Overcast']]], ['units', 'Speed units', [['mph', 'mph'], ['kmh', 'km/h']]], ['difficulty', 'Rivals', [[.92, 'Gentle'], [1, 'Quick'], [1.06, 'Fierce']]], ['notes', 'Corner warnings', [[true, 'On'], [false, 'Off']]], ['sign', 'Street signs', [[true, 'On'], [false, 'Off']]], ['volume', 'Volume', 'range']];
+const SET = [['quality', 'Graphics', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]], ['weather', 'Weather', [['auto', 'Automatic'], ['sunny', 'Sunny'], ['golden', 'Golden'], ['overcast', 'Overcast']]], ['units', 'Speed units', [['mph', 'mph'], ['kmh', 'km/h']]], ['difficulty', 'Rivals', [[.92, 'Gentle'], [1, 'Quick'], [1.06, 'Fierce']]], ['line', 'Course arrows', [[true, 'On'], [false, 'Off']]], ['notes', 'Corner warnings', [[true, 'On'], [false, 'Off']]], ['sign', 'Street signs', [[true, 'On'], [false, 'Off']]], ['volume', 'Volume', 'range']];
 
 export class Menu {
   constructor(root, { on = {} } = {}) {

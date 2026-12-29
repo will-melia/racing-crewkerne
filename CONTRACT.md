@@ -52,3 +52,8 @@ Final reply: under 150 words: what works, exports, known gaps.
 - `vehicle.onDamage(x, y, z, nx, nz, hit, kind)`: physics calls it for every knock with hit > .08 (world point, normal pointing into the car). `src/car/damage.js` turns it into `model.dent(lx, ly, lz, lnx, lnz, hit)`; `model.repair()` undoes all.
 - `src/car/dents.js`: `dentGeometry(geometry, x, y, z, nx, nz, hit)` pushes vertices in (works for player, rivals and parked cars).
 - `props.loose`: parked cars that have been knocked. `Debris.main.add(...)`: flying bits. `src/world/bowdens.js`: everything at the riding school; its `SKIP` set lists building ids that buildings.js must not draw.
+
+## The edge of a race course (`src/race/course.js`)
+Only during races (`vehicle.course` is null when roaming). A closed outline runs round everything within 1.5 m of the route's roads (past the pavement in town). Where a hedge, wall, fence or house stands there it hides behind it; elsewhere red and white barriers show, with chevron boards at side roads and sharp corners. While `vehicle.course` is set, fences, gates and low hedges do not smash.
+Arrows on the road (setting `line`): green, then amber and red where it is time to brake. Checks: `node tools/test_course.mjs` (outlines closed, clear of the tarmac), `node tools/test_escape.mjs [event|all] [metres]` (tries to drive out), `node tools/race_cost.mjs` (frame cost).
+Player and rival cars are scaled in `buildCar` to at most 1.76 m wide and 4.75 m long, so two fit side by side in a 4.2 m lane.

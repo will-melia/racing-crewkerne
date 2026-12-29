@@ -5,6 +5,7 @@
 //     cars: CARS.map((c, i) => ({ id: c.id, spec: save.spec(c, {}), livery: i })),   // what rivals may drive
 //     makeCar: (id, livery) => model,          // buildCar(...) result {group, body, wheels}; optional
 //     best: { time, lap, splits: [s...], drift },   // from save.best(ev.id)
+//     chunks,                                 // streamed scenery; with it the course gets solid edges (course.js). line: false hides the arrows on the road
 //     difficulty: 1, crowd: 1, on: (type, data) => {} });
 //   race.update(dt, { t, camera })             // before player.update is fine; moves rivals, checks rules
 //   if (race.hold) input = NO_INPUT            // intro, countdown
@@ -21,17 +22,19 @@
 import { Vector3 } from 'three';
 import { makeField, pace } from './ai.js';
 import { RaceScenery } from './scenery.js';
+import { Course } from './course.js';
 import { wireDamage } from '../car/damage.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PAY = { gold: 1, silver: .6, bronze: .35, '': .1 };
 const HUD = () => ({ mode: 'race', title: '', time: 0, lapTime: 0, lap: 1, laps: 1, best: 0, last: 0, pos: 0, of: 0, progress: 0, drift: 0, live: 0, mult: 1, remain: 0, cp: 0, cps: 0, note: null, wrong: false, off: 0, route: null, s: 0, checkpoints: [], rivals: [], guide: null, target: null, count: null, gap: null, limit: 0, held: false });
 
 export class Race {
-  constructor({ world, scene, event, route, player, cars = [{ id: '', spec: {} }], makeCar = null, best = null, difficulty = 1, crowd = 1, on = () => {}, seed = Date.now() % 97 }) {
+  constructor({ world, scene, chunks = null, line = true, event, route, player, cars = [{ id: '', spec: {} }], makeCar = null, best = null, difficulty = 1, crowd = 1, on = () => {}, seed = Date.now() % 97 }) {
     Object.assign(this, { world, scene, event, route, player, best, on, state: 'intro', t: 0, clock: 0, lap: 1, laps: route.closed ? event.laps || 1 : 1, lapT0: 0, lapTimes: [], splits: [], cp: 0, passed: 0, drift: 0, _off: 0, _wrong: 0, _lost: 0, _live: 0, caught: 0, catchT: 0, intro: 7 });
     world.closed = new Set(route.pts.map(q => q.edge.id)); // roads closed for the race: scenery with parked cars may want to know
     this.cps = route.checkpoints(event.type === 'drift' ? 700 : 620); this.goal = event.type === 'chase' ? 0 : event.cars || 0; const profile = this.profile = pace(route); player.repair?.();
     this.scenery = scene ? new RaceScenery({ scene, world, route, checkpoints: this.cps, event, crowd }) : null;
+    if (scene && chunks) { this.course = new Course({ scene, world, chunks, route, posts: this.scenery.posts }); this.course.profile = profile; this.course.showLine(line); } player.course = this.course || null;
     this.rivals = makeField({ world, route, profile, count: event.cars || 0, cars, difficulty: event.type === 'chase' ? .93 * difficulty : difficulty, seed });
     const S = route.startS, wide = route.at(S).hw >= 2.6, slot = i => ({ d: S - 5 - i * (wide ? 6.5 : 8), lat: wide ? (i & 1 ? 1 : -1) * Math.min(1.35, route.at(S - 5 - i * 6.5).hw - 1.15) : 0 });
     this.rivals.forEach((r, i) => { const g = event.type === 'chase' ? { d: S + 55, lat: 0 } : slot(i); r.place(g.d, g.lat); r.stopGap = i * 7; if (makeCar && scene) { r.model = makeCar(r.id, r.livery, r); if (r.model) { scene.add(r.model.group); r.apply(r.model); wireDamage(r, () => r.model); } } });
@@ -50,7 +53,7 @@ export class Race {
     this._progress(dt); const go = !this.hold; this.me.v = Math.max(0, p.speed);
     for (const r of this.rivals) { r.update(dt, { go, cars: this.cars, player: this.me, focus }); if (Math.abs(r.pos.x - p.pos.x) + Math.abs(r.pos.z - p.pos.z) < 14 && p.collideWith) { const k = p.collideWith(r); if (k > 0) { r.takeHit(); if (k > .06) this.on('hit', { k, rival: r }); if (r.damage >= 1 && r.wreck()) { this.drift += 500; p.nitro = Math.min(1, p.nitro + .35); this.on('wrecked', { rival: r, points: 500 }); } } }
       if (!r.finished && r.d - R.startS >= this.total) { r.finished = this.state === 'finished' ? this.clockAll() : this.clock; } if (r.model) { r.apply(r.model); const b = r.brake > .15; if (b !== r._bl) { r._bl = b; r.model.setLights?.({ brake: b }); } } }
-    if (this.scenery) { const k = this.scenery.collide(p); if (k > .04) this.on('hit', { k }); this.scenery.update(t, dt, focus); }
+    if (this.scenery) { const k = this.scenery.collide(p); if (k > .04) this.on('hit', { k }); this.scenery.update(t, dt, focus); } this.course?.update(focus, Math.max(0, p.speed), this.me.d);
     if (this.state === 'racing') { this._drift(); this._rules(dt); this._rank(); if (this.event.type === 'chase') this._chase(dt); } else if (this.state === 'finished') this.after += dt;
     h.time = this.clock; h.lapTime = this.clock - this.lapT0; h.lap = Math.min(this.laps, this.lap); h.held = this.hold; h.s = this.me.d; h.progress = clamp((this.me.d - R.startS) / this.total, 0, 1); h.cp = this.cp; h.drift = Math.round(this.drift); h.remain = Math.max(0, Math.round(this.driftGoal - this.drift - (this._live || 0)));
     const n = go ? R.nextNote(this.me.d, clamp(p.speed * 3.4, 55, 170)) : null; if (n && n.note !== this._note) { this._note = n.note; this.on('note', n.note); } h.note = n;
@@ -70,7 +73,7 @@ export class Race {
     const m = this.me, p = this.player, h = this.hud, gate = this._gate();
     if (m.d >= gate && this.onRoute) { if (this.cp < this.cps.length) { const i = this.cp++, k = this.splits.length; this.splits.push(this.clock); const b = this.best?.splits?.[k]; this.scenery?.passed(i); this.on('checkpoint', { i: i + 1, n: this.cps.length, time: this.clock, delta: b ? this.clock - b : null }); } else this._lap(); if (this.state !== 'racing') return; }
     const v = Math.hypot(p.vel.x, p.vel.z), along = Math.cos(wrap(Math.atan2(p.vel.x, -p.vel.z) - this.dir)); this._wrong = this.onRoute && v > 5 && along < -.45 ? this._wrong + dt : Math.max(0, this._wrong - dt * 3); const w = this._wrong > 1.1; if (w !== h.wrong) { h.wrong = w; this.on('wrongway', w); } if (this._wrong > 1.6) this._wrong = 1.6;
-    if (!this.onRoute && this.d2r > 26) { this._off += dt; h.off = Math.max(0, Math.ceil(9 - this._off)); const c = Math.ceil(9 - this._off); if (this._off > 2 && c !== this._offN) { this._offN = c; this.on('offroute', { left: c }); } if (this._off > 9) this.resetPlayer(); } else if (this._off) { if (this._off > 2) this.on('offroute', null); this._off = 0; h.off = 0; }
+    if (!this.onRoute && this.d2r > 15) { this._off += dt; h.off = Math.max(0, Math.ceil(5 - this._off)); const c = Math.ceil(5 - this._off); if (this._off > 1 && c !== this._offN) { this._offN = c; this.on('offroute', { left: c }); } if (this._off > 5) this.resetPlayer(); } else if (this._off) { if (this._off > 1) this.on('offroute', null); this._off = 0; h.off = 0; }
   }
   _lap() {
     const time = this.clock - this.lapT0, h = this.hud; this.lapTimes.push(time); this.lapT0 = this.clock; const best = this.route.closed && (!h.best || time < h.best); if (best) h.best = time; h.last = time; if (this.lap >= this.laps) return this.finish(); this.lap++; this.cp = 0; this.scenery?.fresh(); this.splits.push(this.clock);
@@ -100,7 +103,7 @@ export class Race {
     if (q < .55) { const u = sm(q / .55); a = S + 95 - u * 86; y = 17 - u * 14.6; side = Math.sin(u * 3) * 1.2; la = S - 6; ly = .9; } else { const u = sm((q - .55) / .45); a = S + 9 + (d - 5.4 - S - 9) * u; y = 2.4 - .5 * u + Math.sin(u * Math.PI) * 2.2; side = Math.sin(u * Math.PI) * 1.4 + this.me.lat * u; la = S - 6 + (d + 9 - S + 6) * u; ly = .9 + .1 * u; }
     const p = R.at(a, this._p), x = p.x + Math.cos(p.yaw) * side, z = p.z + Math.sin(p.yaw) * side; camera.position.set(x, W.heightAt(x, z) + y, z); const l = R.at(la, {}), t = c.set(l.x + Math.cos(l.yaw) * this.me.lat * q, W.heightAt(l.x, l.z) + ly, l.z + Math.sin(l.yaw) * this.me.lat * q); camera.lookAt(t); return true;
   }
-  dispose() { this.world.closed = null; this.scenery?.dispose(); for (const r of this.rivals) if (r.model) { this.scene.remove(r.model.group); r.model.dispose?.(); } this.rivals.length = 0; }
+  dispose() { this.world.closed = null; this.player.course = null; this.course?.dispose(); this.scenery?.dispose(); for (const r of this.rivals) if (r.model) { this.scene.remove(r.model.group); r.model.dispose?.(); } this.rivals.length = 0; }
 }
 
 /** Free Drive and Every Street: no clock, no rivals, just the map. */

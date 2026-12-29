@@ -5,7 +5,7 @@
 //   save.car() -> {id, livery, up}   save.pick(id) your car from now on   save.livery(id, i) its colour   save.slot(id)
 //   save.spec(CARS entry) -> spec for new Vehicle(...)
 //   save.street(every)           after Roam's 'street' event
-const KEY = 'crewkerne-rally-1', FIRST = 'charger', DEF = () => ({ v: 1, free: 1, car: FIRST, cars: {}, best: {}, every: null, settings: { quality: matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high', weather: 'auto', volume: .8, music: .5, units: 'mph', difficulty: 1, notes: true, sign: true }, seen: {}, stats: { races: 0, wins: 0 } });
+const KEY = 'crewkerne-rally-1', FIRST = 'charger', DEF = () => ({ v: 1, free: 1, car: FIRST, cars: {}, best: {}, every: null, settings: { quality: matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high', weather: 'auto', volume: .8, music: .5, units: 'mph', difficulty: 1, line: true, notes: true, sign: true }, seen: {}, stats: { races: 0, wins: 0 } });
 const RANK = { '': 0, bronze: 1, silver: 2, gold: 3 };
 
 class Save {
